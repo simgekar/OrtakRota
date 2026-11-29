@@ -68,6 +68,11 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
     }
   }
 
+  Future<void> _openItinerary() async {
+    await context.push('/trips/${widget.tripId}/itinerary');
+    _reload();
+  }
+
   Future<void> _openPlaces() async {
     await context.push('/trips/${widget.tripId}/places');
     // Fikir havuzunda mekan eklenmiş/silinmiş olabilir; sayılar güncellensin
@@ -181,6 +186,7 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
               canManage: canManage,
               onRefresh: () async => _reload(),
               onOpenPlaces: _openPlaces,
+              onOpenItinerary: _openItinerary,
               onCopyCode: () {
                 Clipboard.setData(ClipboardData(text: loaded.inviteCode));
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -211,6 +217,7 @@ class _TripDetailBody extends StatelessWidget {
     required this.onMemberAction,
     required this.onLeave,
     required this.onOpenPlaces,
+    required this.onOpenItinerary,
   });
 
   final Trip trip;
@@ -222,6 +229,7 @@ class _TripDetailBody extends StatelessWidget {
   final void Function(TripMember member, String action) onMemberAction;
   final VoidCallback? onLeave;
   final VoidCallback onOpenPlaces;
+  final VoidCallback onOpenItinerary;
 
   @override
   Widget build(BuildContext context) {
@@ -311,6 +319,12 @@ class _TripDetailBody extends StatelessWidget {
                 onPressed: onOpenPlaces,
                 icon: const Icon(Icons.lightbulb_outline),
                 label: const Text('Fikir Havuzu ve Harita'),
+              ),
+              const SizedBox(height: 8),
+              FilledButton.tonalIcon(
+                onPressed: onOpenItinerary,
+                icon: const Icon(Icons.event_note_outlined),
+                label: const Text('Günlük Plan'),
               ),
               const SizedBox(height: 24),
               Text('Üyeler (${trip.members.length})', style: theme.textTheme.titleMedium),

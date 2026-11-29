@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import 'package:ortakrota_mobile/models/itinerary.dart';
 import 'package:ortakrota_mobile/models/place.dart';
 import 'package:ortakrota_mobile/models/trip.dart';
 import 'package:ortakrota_mobile/screens/login_screen.dart';
@@ -119,5 +120,42 @@ void main() {
     expect(Validators.placeName(''), 'Mekan adı zorunludur.');
     expect(Validators.placeName('A'), 'Mekan adı 2-150 karakter arasında olmalıdır.');
     expect(Validators.placeName('Uçhisar Kalesi'), isNull);
+  });
+
+  test('Günlük plan JSON okunur ve plandaki mekan bulunur', () {
+    final itinerary = Itinerary.fromJson({
+      'tripId': 1,
+      'tripName': 'Kapadokya Gezisi',
+      'startDate': '2026-11-20',
+      'dayCount': 2,
+      'canEdit': true,
+      'days': [
+        {
+          'dayNumber': 1,
+          'date': '2026-11-20',
+          'items': [
+            {
+              'id': 3,
+              'dayNumber': 1,
+              'orderIndex': 0,
+              'startTime': '09:30',
+              'note': null,
+              'placeId': 7,
+              'placeName': 'Göreme Açık Hava Müzesi',
+              'placeCategory': 'Museum',
+              'latitude': 38.64,
+              'longitude': 34.84,
+            },
+          ],
+        },
+        {'dayNumber': 2, 'date': '2026-11-21', 'items': []},
+      ],
+    });
+
+    expect(itinerary.days.length, 2);
+    expect(itinerary.days.first.items.first.startTime, '09:30');
+    expect(itinerary.days.first.items.first.categoryInfo.label, 'Müze');
+    expect(itinerary.containsPlace(7), isTrue);
+    expect(itinerary.containsPlace(8), isFalse);
   });
 }

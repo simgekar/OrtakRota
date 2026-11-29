@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'screens/itinerary_screen.dart';
 import 'screens/join_trip_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/place_form_screen.dart';
@@ -69,6 +70,14 @@ GoRouter createRouter(AuthProvider auth) {
                 builder: (context, state) {
                   final id = int.parse(state.pathParameters['id']!);
                   return TripFormScreen(tripId: id);
+                },
+              ),
+              // Günlük plan
+              GoRoute(
+                path: 'itinerary',
+                builder: (context, state) {
+                  final id = int.parse(state.pathParameters['id']!);
+                  return ItineraryScreen(tripId: id);
                 },
               ),
               // Fikir havuzu ve mekan formları
