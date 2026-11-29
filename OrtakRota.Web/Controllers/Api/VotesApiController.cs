@@ -18,11 +18,13 @@ public class VotesApiController : ControllerBase
 {
     private readonly AppDbContext _db;
     private readonly TripAccessService _access;
+    private readonly TripNotifier _notifier;
 
-    public VotesApiController(AppDbContext db, TripAccessService access)
+    public VotesApiController(AppDbContext db, TripAccessService access, TripNotifier notifier)
     {
         _db = db;
         _access = access;
+        _notifier = notifier;
     }
 
     // GET: api/trips/5/votes/mine — giriş yapan kullanıcının bu gezideki oyları
@@ -74,7 +76,10 @@ public class VotesApiController : ControllerBase
         }
 
         await _db.SaveChangesAsync();
-        return Ok(await GetResultAsync(placeId, userId));
+
+        var result = await GetResultAsync(placeId, userId);
+        await _notifier.VoteChangedAsync(tripId.Value, placeId, result.Score, result.VoteCount, User);
+        return Ok(result);
     }
 
     // DELETE: api/places/7/vote — oyu geri al
@@ -98,7 +103,9 @@ public class VotesApiController : ControllerBase
             await _db.SaveChangesAsync();
         }
 
-        return Ok(await GetResultAsync(placeId, userId));
+        var result = await GetResultAsync(placeId, userId);
+        await _notifier.VoteChangedAsync(tripId.Value, placeId, result.Score, result.VoteCount, User);
+        return Ok(result);
     }
 
     private async Task<int?> GetTripIdAsync(int placeId) =>

@@ -18,11 +18,13 @@ public class PlacesApiController : ControllerBase
 {
     private readonly AppDbContext _db;
     private readonly TripAccessService _access;
+    private readonly TripNotifier _notifier;
 
-    public PlacesApiController(AppDbContext db, TripAccessService access)
+    public PlacesApiController(AppDbContext db, TripAccessService access, TripNotifier notifier)
     {
         _db = db;
         _access = access;
+        _notifier = notifier;
     }
 
     // GET: api/trips/5/places
@@ -85,6 +87,7 @@ public class PlacesApiController : ControllerBase
 
         _db.Places.Add(place);
         await _db.SaveChangesAsync();
+        await _notifier.PlaceChangedAsync(tripId, "added", place.Id, place.Name, User);
 
         var created = await QueryPlaces().FirstAsync(p => p.Id == place.Id);
         created.CategoryName = created.Category.GetDisplayName();
@@ -107,6 +110,7 @@ public class PlacesApiController : ControllerBase
 
         Apply(place, dto);
         await _db.SaveChangesAsync();
+        await _notifier.PlaceChangedAsync(place.TripId, "updated", place.Id, place.Name, User);
         return NoContent();
     }
 
@@ -125,6 +129,7 @@ public class PlacesApiController : ControllerBase
 
         _db.Places.Remove(place);
         await _db.SaveChangesAsync();
+        await _notifier.PlaceChangedAsync(place.TripId, "deleted", place.Id, place.Name, User);
         return NoContent();
     }
 

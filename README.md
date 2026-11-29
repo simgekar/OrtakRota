@@ -23,7 +23,8 @@ Depoda iki dersin dönem projesi birlikte bulunur:
 - Bootstrap 5, Bootstrap Icons, jQuery
 - Web API + Swagger (Microsoft.AspNetCore.OpenApi, Swashbuckle Swagger UI)
 - Leaflet + OpenStreetMap harita, Nominatim mekan arama
-- Sonraki haftalarda: SignalR, SortableJS
+- ASP.NET Core SignalR (WebSocket) ile anlık güncelleme
+- Sonraki haftalarda: SortableJS
 
 ## Proje yapısı
 
@@ -182,7 +183,15 @@ Fikir Havuzu sayfasında her mekanın altında **kalp (+1)** ve **beğenmeme (�
 | PUT | `/api/places/{id}/vote` | Oy ver veya değiştir, gövde: `{ "value": 1 }` ya da `{ "value": -1 }` |
 | DELETE | `/api/places/{id}/vote` | Oyu geri al |
 
-### 9. Yönetim paneli
+### 9. Anlık güncelleme (SignalR)
+
+Fikir Havuzu sayfası açıldığında tarayıcı `/hubs/trip` adresindeki SignalR merkezine (TripHub) bağlanır ve o gezinin grubuna katılır. Bir üye mekan eklediğinde, düzenlediğinde, sildiğinde ya da oy verdiğinde, aynı geziye bakan herkesin haritası, listesi ve puanları sayfa yenilenmeden güncellenir; başkasının yaptığı değişiklik sağ altta kısa bir bildirimle gösterilir.
+
+Sayfanın sağ üstündeki gösterge bağlantı durumunu gösterir: **Canlı**, **Yeniden bağlanıyor…** veya **Çevrimdışı**. Bağlantı koparsa istemci kendiliğinden yeniden bağlanır, yeniden bağlanınca mekanları baştan yükler.
+
+Denemek için aynı geziyi iki farklı tarayıcıda (ya da biri gizli pencere) iki farklı hesapla açın ve birinde mekan ekleyin veya oy verin.
+
+### 10. Yönetim paneli
 
 `Admin` rolündeki kullanıcılar menüde **Yönetim** bağlantısını görür (`/Admin`). Diğer kullanıcılar bu sayfalara girmeye çalışırsa "Erişim engellendi" sayfasına yönlendirilir.
 
@@ -201,6 +210,7 @@ Yönetici kendi hesabını kilitleyemez ve kendi yönetici yetkisini kaldıramaz
 | 2 | Simge Karsavuranoğlu | ASP.NET Core Identity ile kayıt, giriş ve çıkış; Admin ve User rolleri; gezi oluşturma, listeleme, düzenleme ve silme; davet koduyla geziye katılma; gezi içi roller (Kurucu, Düzenleyici, İzleyici) |
 | 3 | Simge Karsavuranoğlu | Web API: Geziler ve Mekanlar için tam CRUD, DTO'lar, Swagger; Leaflet + OpenStreetMap harita, haritaya tıklayarak konum seçme, Nominatim ile mekan arama; Fikir Havuzu sayfası |
 | 4 | Simge Karsavuranoğlu | Yönetim paneli (kullanıcılar, rol atama, hesap kilitleme, gezi ve mekan yönetimi); mekanlar için +1 / –1 oylama, kullanıcı başına tek oy, puana göre sıralama |
+| 5 | Rana Berkdemir | SignalR ile anlık güncelleme: TripHub ve gezi başına grup, mekan ve oy değişikliklerinin yayınlanması; istemcide canlı güncelleme, bağlantı durumu göstergesi, yeniden bağlanma ve bildirimler |
 
 ---
 

@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using OrtakRota.Web.Data;
+using OrtakRota.Web.Hubs;
 using OrtakRota.Web.Models;
 using OrtakRota.Web.Services;
 
@@ -33,10 +34,10 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.ExpireTimeSpan = TimeSpan.FromDays(7);
     options.SlidingExpiration = true;
 
-    // API isteklerinde giriş sayfasına yönlendirmek yerine 401 / 403 durum kodu döndür
+    // API ve SignalR isteklerinde giriş sayfasına yönlendirmek yerine 401 / 403 durum kodu döndür
     options.Events.OnRedirectToLogin = context =>
     {
-        if (context.Request.Path.StartsWithSegments("/api"))
+        if (IsApiOrHub(context.Request.Path))
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
         else
             context.Response.Redirect(context.RedirectUri);
@@ -44,7 +45,7 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
     options.Events.OnRedirectToAccessDenied = context =>
     {
-        if (context.Request.Path.StartsWithSegments("/api"))
+        if (IsApiOrHub(context.Request.Path))
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
         else
             context.Response.Redirect(context.RedirectUri);
@@ -53,6 +54,8 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 builder.Services.AddScoped<TripAccessService>();
+builder.Services.AddScoped<TripNotifier>();
+builder.Services.AddSignalR();
 
 builder.Services.AddControllersWithViews()
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -91,4 +94,10 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
+// Anlık güncelleme (SignalR) bağlantı noktası
+app.MapHub<TripHub>("/hubs/trip");
+
 app.Run();
+
+static bool IsApiOrHub(PathString path) =>
+    path.StartsWithSegments("/api") || path.StartsWithSegments("/hubs");
