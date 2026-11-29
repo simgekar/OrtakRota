@@ -273,6 +273,11 @@ dotnet run
 | DELETE | `/api/places/{id}` | Ekleyen / Kurucu | Mekanı siler |
 | PUT | `/api/places/{id}/vote` | Üye | `+1` / `-1` oy verir ya da oyunu değiştirir |
 | DELETE | `/api/places/{id}/vote` | Üye | Oyunu geri alır |
+| GET | `/api/trips/{tripId}/itinerary` | Üye | Günlük plan: gezinin her günü ve o günün sıralı mekanları |
+| POST | `/api/trips/{tripId}/itinerary` | Kurucu / Düzenleyici | Fikir havuzundaki bir mekanı seçilen günün sonuna ekler (saat, not) |
+| PUT | `/api/itinerary/{id}` | Kurucu / Düzenleyici | Gün, saat veya notu değiştirir; başka güne taşınırsa o günün sonuna eklenir |
+| DELETE | `/api/itinerary/{id}` | Kurucu / Düzenleyici | Plandan çıkarır (mekan fikir havuzunda kalır) |
+| PUT | `/api/trips/{tripId}/itinerary/days/{dayNumber}/order` | Kurucu / Düzenleyici | Günün kayıtlarını yeni sıraya göre dizer |
 | GET | `/api/users` | Admin | Tüm kullanıcılar ve rolleri |
 
 **Gezi içi roller:** Kurucu (Owner) her şeyi yapar; Düzenleyici (Editor) gezi bilgilerini günceller; İzleyici (Viewer) yalnızca görüntüler. Admin tüm gezilerde kurucu yetkisine sahiptir.
@@ -313,3 +318,4 @@ flutter run --dart-define=API_URL=http://192.168.1.20:5180
 | 2 | Simge Karsavuranoğlu | API: JWT ile kayıt/giriş, Admin ve User rolleri, yetkilendirilmiş Trips uç noktaları, Admin'e özel kullanıcı listesi, Swagger'da Authorize |
 | 3 | Simge Karsavuranoğlu | API: davet koduyla katılma, gezi içi roller (Kurucu / Düzenleyici / İzleyici), üye yönetimi, davet kodu yenileme |
 | 4 | Simge Karsavuranoğlu | API: Fikir havuzu için Places uç noktaları (CRUD, kategori filtresi) ve Votes (+1/-1 oy, oyu değiştirme/geri alma, puana göre sıralama) |
+| 5 | Rana Berkdemir | API: Günlük plan (ItineraryItems) uç noktaları — gün gün listeleme, ekleme, güne taşıma, sıralama, silme · Mobil (Simge): Günlük Plan ekranı, sürükle-bırak sıralama, plana mekan ekleme, günün rotası haritada |
