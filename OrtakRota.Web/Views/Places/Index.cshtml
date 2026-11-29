@@ -1,4 +1,5 @@
 @model PlacesPageViewModel
+@inject UserManager<AppUser> UserManager
 @{
     ViewData["Title"] = "Fikir Havuzu";
 }
@@ -23,6 +24,26 @@
             animation: vote-pop 0.35s ease;
         }
 
+        .live-toasts {
+            position: fixed;
+            right: 1rem;
+            bottom: 1rem;
+            z-index: 1080;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            max-width: 320px;
+        }
+
+        .live-toast {
+            animation: toast-in 0.25s ease;
+        }
+
+        @@keyframes toast-in {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
         @@keyframes vote-pop {
             0% { transform: scale(1); }
             50% { transform: scale(1.35); }
@@ -33,14 +54,20 @@
 
 <div class="container py-4" id="placesApp"
      data-trip-id="@Model.TripId"
-     data-can-edit="@(Model.CanEdit ? "true" : "false")">
+     data-can-edit="@(Model.CanEdit ? "true" : "false")"
+     data-user-id="@UserManager.GetUserId(User)">
 
     <a asp-controller="Trips" asp-action="Details" asp-route-id="@Model.TripId" class="small text-decoration-none">
         <i class="bi bi-arrow-left"></i> @Model.TripName
     </a>
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mt-2 mb-3">
         <div>
-            <h1 class="h3 fw-bold mb-0">Fikir Havuzu</h1>
+            <h1 class="h3 fw-bold mb-0">
+                Fikir Havuzu
+                <span id="liveStatus" class="badge bg-secondary align-middle fs-6 fw-normal ms-1" title="Anlık güncelleme bağlantısı">
+                    <i class="bi bi-broadcast me-1"></i><span>Bağlanıyor…</span>
+                </span>
+            </h1>
             <p class="text-muted mb-0">Gidilecek yerleri haritaya ekleyin, kalp ile oylayın; en çok beğenilenler en üstte.</p>
         </div>
     </div>
@@ -133,7 +160,10 @@
     <div id="placeList" class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3"></div>
 </div>
 
+<div id="liveToasts" class="live-toasts" aria-live="polite"></div>
+
 @section Scripts {
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
     <script src="~/js/places.js" asp-append-version="true"></script>
 }

@@ -7,6 +7,7 @@
 
     const tripId = app.dataset.tripId;
     const canEdit = app.dataset.canEdit === 'true';
+    const currentUserId = app.dataset.userId;
 
     const categoryIcons = {
         Sight: 'bi-camera',
@@ -404,5 +405,102 @@
         cancelButton.addEventListener('click', resetForm);
     }
 
+    // --- Anlık güncelleme (SignalR) ---
+    // Sunucudaki TripHub'a bağlanıp bu gezinin grubuna katılır; başka bir üye mekan
+    // ekleyince, düzenleyince, silince ya da oy verince sayfa yenilenmeden güncellenir.
+    const liveStatus = document.getElementById('liveStatus');
+    const toastArea = document.getElementById('liveToasts');
+
+    const statusStyles = {
+        connected: { css: 'bg-success', text: 'Canlı' },
+        reconnecting: { css: 'bg-warning text-dark', text: 'Yeniden bağlanıyor…' },
+        disconnected: { css: 'bg-secondary', text: 'Çevrimdışı' }
+    };
+
+    function setLiveStatus(state) {
+        const style = statusStyles[state];
+        liveStatus.className = `badge ${style.css} align-middle fs-6 fw-normal ms-1`;
+        liveStatus.querySelector('span').textContent = style.text;
+    }
+
+    function showToast(message) {
+        const toast = document.createElement('div');
+        toast.className = 'alert alert-info shadow-sm py-2 px-3 mb-0 small live-toast';
+        toast.textContent = message;
+        toastArea.appendChild(toast);
+        setTimeout(() => toast.remove(), 4500);
+    }
+
+    const actionTexts = {
+        added: 'ekledi',
+        updated: 'güncelledi',
+        deleted: 'sildi'
+    };
+
+    function startLiveUpdates() {
+        if (typeof signalR === 'undefined') {
+            setLiveStatus('disconnected');
+            return;
+        }
+
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl('/hubs/trip')
+            .withAutomaticReconnect()
+            .build();
+
+        // Bir mekan eklendi / güncellendi / silindi: listeyi ve haritayı API'den yeniden yükle
+        connection.on('PlaceChanged', event => {
+            if (event.userId !== currentUserId) {
+                showToast(`${event.userName}, "${event.placeName}" mekanını ${actionTexts[event.action] || 'değiştirdi'}.`);
+            }
+            loadPlaces(false);
+        });
+
+        // Bir oy verildi ya da geri alındı: yalnızca o mekanın puanını güncelleyip yeniden sırala
+        connection.on('VoteChanged', event => {
+            const place = places.find(p => p.id === event.placeId);
+            if (!place) {
+                return;
+            }
+            place.score = event.score;
+            place.voteCount = event.voteCount;
+            sortPlaces();
+            render(false);
+        });
+
+        async function joinTrip() {
+            const joined = await connection.invoke('JoinTrip', Number(tripId));
+            setLiveStatus(joined ? 'connected' : 'disconnected');
+        }
+
+        connection.onreconnecting(() => setLiveStatus('reconnecting'));
+
+        // Kopukluk sırasında kaçan değişiklikler için gruba yeniden katıl ve mekanları baştan yükle
+        connection.onreconnected(async () => {
+            await joinTrip();
+            loadPlaces(false);
+        });
+
+        // Otomatik yeniden bağlanma denemeleri biterse 10 saniyede bir yeniden dene
+        connection.onclose(() => {
+            setLiveStatus('disconnected');
+            setTimeout(connect, 10000);
+        });
+
+        async function connect() {
+            try {
+                await connection.start();
+                await joinTrip();
+                loadPlaces(false);
+            } catch {
+                setLiveStatus('disconnected');
+                setTimeout(connect, 10000);
+            }
+        }
+
+        connect();
+    }
+
     loadPlaces(true);
+    startLiveUpdates();
 })();
