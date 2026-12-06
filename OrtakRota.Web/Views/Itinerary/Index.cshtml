@@ -1,0 +1,209 @@
+@model ItineraryPageViewModel
+@inject UserManager<AppUser> UserManager
+@{
+    ViewData["Title"] = "Günlük Plan";
+    var culture = new System.Globalization.CultureInfo("tr-TR");
+}
+
+@section Styles {
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        #planMap {
+            height: 300px;
+            z-index: 0;
+        }
+
+        .day-list {
+            min-height: 64px;
+        }
+
+        .day-list:empty::before,
+        .day-list.is-empty::before {
+            content: "Mekanları buraya sürükleyin";
+            display: block;
+            padding: 1rem;
+            text-align: center;
+            color: var(--bs-secondary-color);
+            border: 2px dashed var(--bs-border-color);
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .plan-card,
+        .pool-card {
+            cursor: grab;
+        }
+
+        .plan-readonly .plan-card {
+            cursor: default;
+        }
+
+        .drag-handle {
+            color: var(--bs-secondary-color);
+        }
+
+        .sortable-ghost {
+            opacity: 0.4;
+        }
+
+        .sortable-chosen {
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        }
+
+        .order-badge {
+            width: 1.75rem;
+            height: 1.75rem;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: #fff;
+            background-color: var(--ortak-primary);
+            flex-shrink: 0;
+        }
+
+        .day-card.selected {
+            outline: 2px solid var(--ortak-primary);
+        }
+
+        .route-number {
+            background: var(--ortak-primary);
+            color: #fff;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            width: 26px !important;
+            height: 26px !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 13px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .pool-sticky {
+            position: sticky;
+            top: 1rem;
+        }
+
+        .live-toasts {
+            position: fixed;
+            right: 1rem;
+            bottom: 1rem;
+            z-index: 1080;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            max-width: 320px;
+        }
+    </style>
+}
+
+<div class="container py-4 @(Model.CanEdit ? "" : "plan-readonly")" id="planApp"
+     data-trip-id="@Model.TripId"
+     data-day-count="@Model.DayCount"
+     data-can-edit="@(Model.CanEdit ? "true" : "false")"
+     data-user-id="@UserManager.GetUserId(User)">
+
+    <a asp-controller="Trips" asp-action="Details" asp-route-id="@Model.TripId" class="small text-decoration-none">
+        <i class="bi bi-arrow-left"></i> @Model.TripName
+    </a>
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mt-2 mb-3">
+        <div>
+            <h1 class="h3 fw-bold mb-0">
+                Günlük Plan
+                <span id="liveStatus" class="badge bg-secondary align-middle fs-6 fw-normal ms-1" title="Anlık güncelleme bağlantısı">
+                    <i class="bi bi-broadcast me-1"></i><span>Bağlanıyor…</span>
+                </span>
+            </h1>
+            <p class="text-muted mb-0">
+                @Model.StartDate.ToString("d MMMM yyyy", culture) – @Model.EndDate.ToString("d MMMM yyyy", culture) · @Model.DayCount gün
+            </p>
+        </div>
+        <a asp-controller="Places" asp-action="Index" asp-route-tripId="@Model.TripId" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-map me-1"></i>Fikir Havuzu
+        </a>
+    </div>
+
+    <div id="pageError" class="alert alert-danger d-none" role="alert"></div>
+
+    @if (!Model.CanEdit)
+    {
+        <div class="alert alert-secondary small">
+            <i class="bi bi-eye me-1"></i>Bu gezide <strong>İzleyici</strong> rolündesin. Planı görebilirsin ama değiştiremezsin.
+        </div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm mb-3">
+                <div class="card-body p-2">
+                    <div class="d-flex justify-content-between align-items-center px-1 pb-2">
+                        <span class="small fw-bold" id="mapTitle">1. günün rotası</span>
+                        <span class="small text-muted">Bir günün rotasını görmek için o günün başlığına tıkla</span>
+                    </div>
+                    <div id="planMap" class="rounded"></div>
+                </div>
+            </div>
+
+            <ul class="nav nav-pills flex-nowrap overflow-auto mb-3" id="dayNav">
+                @for (var day = 1; day <= Model.DayCount; day++)
+                {
+                    <li class="nav-item">
+                        <a class="nav-link text-nowrap" href="#day-@day" data-day="@day">
+                            @day. Gün <span class="small opacity-75">@Model.DateOfDay(day).ToString("d MMM", culture)</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+
+            @for (var day = 1; day <= Model.DayCount; day++)
+            {
+                <div class="card border-0 shadow-sm mb-3 day-card" id="day-@day" data-day="@day">
+                    <div class="card-header bg-transparent d-flex justify-content-between align-items-center day-header" role="button">
+                        <h2 class="h6 fw-bold mb-0">
+                            @day. Gün
+                            <span class="text-muted fw-normal">· @Model.DateOfDay(day).ToString("d MMMM dddd", culture)</span>
+                        </h2>
+                        <span class="badge bg-light text-dark border day-count">0 durak</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="day-list d-flex flex-column gap-2" data-day="@day"></div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm pool-sticky">
+                <div class="card-body">
+                    <h2 class="h6 fw-bold mb-1"><i class="bi bi-lightbulb me-1"></i>Fikir Havuzu</h2>
+                    <p class="small text-muted">
+                        @if (Model.CanEdit)
+                        {
+                            <text>Mekanları sürükleyip istediğin güne bırak. Bir mekan birden fazla güne eklenebilir.</text>
+                        }
+                        else
+                        {
+                            <text>Gezide önerilen mekanlar (puana göre).</text>
+                        }
+                    </p>
+                    <div id="poolList" class="d-flex flex-column gap-2"></div>
+                    <p id="poolEmpty" class="small text-muted d-none mb-0">
+                        Fikir havuzu boş. Önce <a asp-controller="Places" asp-action="Index" asp-route-tripId="@Model.TripId">Fikir Havuzu</a> sayfasından mekan ekle.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="liveToasts" class="live-toasts" aria-live="polite"></div>
+
+@section Scripts {
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
+    <script src="~/js/itinerary.js" asp-append-version="true"></script>
+}

@@ -24,7 +24,7 @@ Depoda iki dersin dönem projesi birlikte bulunur:
 - Web API + Swagger (Microsoft.AspNetCore.OpenApi, Swashbuckle Swagger UI)
 - Leaflet + OpenStreetMap harita, Nominatim mekan arama
 - ASP.NET Core SignalR (WebSocket) ile anlık güncelleme
-- Sonraki haftalarda: SortableJS
+- SortableJS ile sürükle-bırak günlük plan
 
 ## Proje yapısı
 
@@ -191,7 +191,19 @@ Sayfanın sağ üstündeki gösterge bağlantı durumunu gösterir: **Canlı**, 
 
 Denemek için aynı geziyi iki farklı tarayıcıda (ya da biri gizli pencere) iki farklı hesapla açın ve birinde mekan ekleyin veya oy verin.
 
-### 10. Yönetim paneli
+### 10. Günlük plan
+
+Gezinin detay sayfasındaki **Planı Aç** butonu (`/Trips/{id}/Plan`) gezinin her günü için bir kart açar. Sağdaki Fikir Havuzu'ndan mekanlar sürüklenip istenen güne bırakılır; kartlar gün içinde sürüklenerek sıralanır ya da başka bir güne taşınır. Her karta saat ve not eklenebilir. Bir günün başlığına tıklayınca o günün durakları haritada numaralı işaretler ve çizgiyle gösterilir. Plandaki değişiklikler SignalR ile aynı gezideki diğer üyelere anında yansır. İzleyici planı görür ama değiştiremez.
+
+| Metot | Uç nokta | Yetki | Açıklama |
+|---|---|---|---|
+| GET | `/api/trips/{tripId}/itinerary` | Gezi üyesi | Plan kartları (gün ve sıraya göre) |
+| POST | `/api/trips/{tripId}/itinerary` | Kurucu / Düzenleyici | Mekanı bir günün sonuna ekler: `{ "placeId": 3, "dayNumber": 1 }` |
+| PUT | `/api/trips/{tripId}/itinerary/order` | Kurucu / Düzenleyici | Sürükle-bırak sonrası günleri ve sıraları kaydeder: `{ "days": [ { "dayNumber": 1, "itemIds": [5, 2, 7] } ] }` |
+| PUT | `/api/itinerary/{id}` | Kurucu / Düzenleyici | Saat ve not: `{ "startTime": "14:30", "note": "Bilet al" }` |
+| DELETE | `/api/itinerary/{id}` | Kurucu / Düzenleyici | Kartı plandan çıkarır (mekan fikir havuzunda kalır) |
+
+### 11. Yönetim paneli
 
 `Admin` rolündeki kullanıcılar menüde **Yönetim** bağlantısını görür (`/Admin`). Diğer kullanıcılar bu sayfalara girmeye çalışırsa "Erişim engellendi" sayfasına yönlendirilir.
 
@@ -211,6 +223,7 @@ Yönetici kendi hesabını kilitleyemez ve kendi yönetici yetkisini kaldıramaz
 | 3 | Simge Karsavuranoğlu | Web API: Geziler ve Mekanlar için tam CRUD, DTO'lar, Swagger; Leaflet + OpenStreetMap harita, haritaya tıklayarak konum seçme, Nominatim ile mekan arama; Fikir Havuzu sayfası |
 | 4 | Simge Karsavuranoğlu | Yönetim paneli (kullanıcılar, rol atama, hesap kilitleme, gezi ve mekan yönetimi); mekanlar için +1 / –1 oylama, kullanıcı başına tek oy, puana göre sıralama |
 | 5 | Rana Berkdemir | SignalR ile anlık güncelleme: TripHub ve gezi başına grup, mekan ve oy değişikliklerinin yayınlanması; istemcide canlı güncelleme, bağlantı durumu göstergesi, yeniden bağlanma ve bildirimler |
+| 6 | Rana Berkdemir | Günlük plan: gün kartları, fikir havuzundan sürükle-bırak (SortableJS), gün içinde sıralama ve günler arası taşıma, saat ve not, günün rotası haritada; günlük plan Web API'si ve değişikliklerin SignalR ile yayınlanması |
 
 ---
 
