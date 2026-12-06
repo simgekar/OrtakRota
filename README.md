@@ -291,6 +291,12 @@ dotnet run
 | PUT | `/api/itinerary/{id}` | Kurucu / Düzenleyici | Gün, saat veya notu değiştirir; başka güne taşınırsa o günün sonuna eklenir |
 | DELETE | `/api/itinerary/{id}` | Kurucu / Düzenleyici | Plandan çıkarır (mekan fikir havuzunda kalır) |
 | PUT | `/api/trips/{tripId}/itinerary/days/{dayNumber}/order` | Kurucu / Düzenleyici | Günün kayıtlarını yeni sıraya göre dizer |
+| GET | `/api/trips/{tripId}/expenses` | Üye | Gezinin harcamaları, payları ile (en yeni tarih en üstte) |
+| GET | `/api/expenses/{id}` | Üye | Harcama detayı |
+| POST | `/api/trips/{tripId}/expenses` | Kurucu / Düzenleyici | Harcama ekler: eşit bölüşüm (`participantIds`) ya da kişi kişi tutar (`shares`) |
+| PUT | `/api/expenses/{id}` | Ödeyen / Kurucu | Harcamayı ve paylarını günceller |
+| DELETE | `/api/expenses/{id}` | Ödeyen / Kurucu | Harcamayı siler |
+| GET | `/api/trips/{tripId}/expenses/summary` | Üye | Borç özeti: kişi başı ödenen, payına düşen, bakiye ve "kim kime ne kadar ödemeli" listesi |
 | GET | `/api/users` | Admin | Tüm kullanıcılar ve rolleri |
 
 **Gezi içi roller:** Kurucu (Owner) her şeyi yapar; Düzenleyici (Editor) gezi bilgilerini günceller; İzleyici (Viewer) yalnızca görüntüler. Admin tüm gezilerde kurucu yetkisine sahiptir.
@@ -332,3 +338,4 @@ flutter run --dart-define=API_URL=http://192.168.1.20:5180
 | 3 | Simge Karsavuranoğlu | API: davet koduyla katılma, gezi içi roller (Kurucu / Düzenleyici / İzleyici), üye yönetimi, davet kodu yenileme |
 | 4 | Simge Karsavuranoğlu | API: Fikir havuzu için Places uç noktaları (CRUD, kategori filtresi) ve Votes (+1/-1 oy, oyu değiştirme/geri alma, puana göre sıralama) |
 | 5 | Rana Berkdemir | API: Günlük plan (ItineraryItems) uç noktaları — gün gün listeleme, ekleme, güne taşıma, sıralama, silme · Mobil (Simge): Günlük Plan ekranı, sürükle-bırak sıralama, plana mekan ekleme, günün rotası haritada |
+| 6 | Rana Berkdemir | API: Ortak harcamalar (Expenses, ExpenseShares) — eşit ya da kişi kişi bölüşüm, kuruş hassasiyetinde paylaştırma; borç özeti ve en az sayıda ödemeyle hesaplaşma listesi |
