@@ -338,4 +338,4 @@ flutter run --dart-define=API_URL=http://192.168.1.20:5180
 | 3 | Simge Karsavuranoğlu | API: davet koduyla katılma, gezi içi roller (Kurucu / Düzenleyici / İzleyici), üye yönetimi, davet kodu yenileme |
 | 4 | Simge Karsavuranoğlu | API: Fikir havuzu için Places uç noktaları (CRUD, kategori filtresi) ve Votes (+1/-1 oy, oyu değiştirme/geri alma, puana göre sıralama) |
 | 5 | Rana Berkdemir | API: Günlük plan (ItineraryItems) uç noktaları — gün gün listeleme, ekleme, güne taşıma, sıralama, silme · Mobil (Simge): Günlük Plan ekranı, sürükle-bırak sıralama, plana mekan ekleme, günün rotası haritada |
-| 6 | Rana Berkdemir | API: Ortak harcamalar (Expenses, ExpenseShares) — eşit ya da kişi kişi bölüşüm, kuruş hassasiyetinde paylaştırma; borç özeti ve en az sayıda ödemeyle hesaplaşma listesi |
+| 6 | Rana Berkdemir | API: Ortak harcamalar (Expenses, ExpenseShares) — eşit ya da kişi kişi bölüşüm, kuruş hassasiyetinde paylaştırma; borç özeti ve en az sayıda ödemeyle hesaplaşma listesi · Mobil (Simge): Harcamalar ekranı, eşit ya da kişi kişi bölüşümlü harcama ekleme/düzenleme formu, Borç Özeti sekmesinde bakiyeler ve hesaplaşma listesi |

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'screens/expense_form_screen.dart';
+import 'screens/expenses_screen.dart';
 import 'screens/itinerary_screen.dart';
 import 'screens/join_trip_screen.dart';
 import 'screens/login_screen.dart';
@@ -79,6 +81,31 @@ GoRouter createRouter(AuthProvider auth) {
                   final id = int.parse(state.pathParameters['id']!);
                   return ItineraryScreen(tripId: id);
                 },
+              ),
+              // Ortak harcamalar, borç özeti ve harcama formları
+              GoRoute(
+                path: 'expenses',
+                builder: (context, state) {
+                  final id = int.parse(state.pathParameters['id']!);
+                  return ExpensesScreen(tripId: id);
+                },
+                routes: [
+                  GoRoute(
+                    path: 'new',
+                    builder: (context, state) {
+                      final id = int.parse(state.pathParameters['id']!);
+                      return ExpenseFormScreen(tripId: id);
+                    },
+                  ),
+                  GoRoute(
+                    path: ':expenseId/edit',
+                    builder: (context, state) {
+                      final id = int.parse(state.pathParameters['id']!);
+                      final expenseId = int.parse(state.pathParameters['expenseId']!);
+                      return ExpenseFormScreen(tripId: id, expenseId: expenseId);
+                    },
+                  ),
+                ],
               ),
               // Fikir havuzu ve mekan formları
               GoRoute(

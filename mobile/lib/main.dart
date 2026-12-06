@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'app_router.dart';
 import 'services/api_client.dart';
 import 'services/auth_service.dart';
+import 'services/expense_service.dart';
 import 'services/itinerary_service.dart';
 import 'services/place_service.dart';
 import 'services/token_storage.dart';
@@ -20,6 +21,7 @@ void main() {
   final tripService = TripService(apiClient.dio);
   final placeService = PlaceService(apiClient.dio);
   final itineraryService = ItineraryService(apiClient.dio);
+  final expenseService = ExpenseService(apiClient.dio);
 
   // Token süresi dolarsa (API 401 dönerse) kullanıcı otomatik çıkış yapar
   apiClient.onUnauthorized = authProvider.logout;
@@ -34,6 +36,7 @@ void main() {
         Provider.value(value: tripService),
         Provider.value(value: placeService),
         Provider.value(value: itineraryService),
+        Provider.value(value: expenseService),
       ],
       child: OrtakRotaApp(router: createRouter(authProvider)),
     ),

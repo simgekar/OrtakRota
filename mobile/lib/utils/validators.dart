@@ -78,4 +78,36 @@ class Validators {
     }
     return null;
   }
+
+  static String? expenseDescription(String? value) {
+    if (value == null || value.trim().isEmpty) return 'Açıklama zorunludur.';
+    final length = value.trim().length;
+    if (length < 2 || length > 150) return 'Açıklama 2-150 karakter arasında olmalıdır.';
+    return null;
+  }
+
+  /// "1500", "1500,50" ya da "1500.50" biçimindeki tutarı sayıya çevirir; geçersizse null.
+  static double? parseAmount(String? value) {
+    final text = (value ?? '').trim().replaceAll(' ', '').replaceAll(',', '.');
+    if (text.isEmpty) return null;
+    if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(text)) return null;
+    return double.tryParse(text);
+  }
+
+  static String? expenseAmount(String? value) {
+    if (value == null || value.trim().isEmpty) return 'Tutar zorunludur.';
+    final amount = parseAmount(value);
+    if (amount == null) return 'Geçerli bir tutar girin (en fazla 2 ondalık).';
+    if (amount < 0.01 || amount > 1000000) return 'Tutar 0,01 ile 1.000.000 arasında olmalıdır.';
+    return null;
+  }
+
+  /// Kişi kişi bölüşümde bir üyenin payı (boş bırakılırsa 0 sayılır)
+  static String? shareAmount(String? value) {
+    if (value == null || value.trim().isEmpty) return null;
+    final amount = parseAmount(value);
+    if (amount == null) return 'Geçersiz tutar';
+    if (amount > 1000000) return 'Çok büyük';
+    return null;
+  }
 }
