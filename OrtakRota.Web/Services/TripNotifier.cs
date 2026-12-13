@@ -54,6 +54,23 @@ public class TripNotifier
         });
     }
 
+    // Bütçede bir değişiklik oldu (harcama ekleme, güncelleme, silme)
+    public async Task ExpenseChangedAsync(int tripId, string message, ClaimsPrincipal user)
+    {
+        var userId = TripAccessService.GetUserId(user);
+        var userName = await _db.Users
+            .Where(u => u.Id == userId)
+            .Select(u => u.FullName)
+            .FirstOrDefaultAsync() ?? "Bir üye";
+
+        await _hub.Clients.Group(TripHub.GroupName(tripId)).SendAsync("ExpenseChanged", new
+        {
+            userId,
+            userName,
+            message
+        });
+    }
+
     public async Task VoteChangedAsync(int tripId, int placeId, int score, int voteCount, ClaimsPrincipal user)
     {
         await _hub.Clients.Group(TripHub.GroupName(tripId)).SendAsync("VoteChanged", new
