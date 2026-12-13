@@ -1,0 +1,310 @@
+@model ExpensesPageViewModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Bütçe";
+    var culture = new System.Globalization.CultureInfo("tr-TR");
+    var membersJson = JsonSerializer.Serialize(
+        Model.Members.Select(m => new { userId = m.UserId, fullName = m.FullName }));
+}
+
+@section Styles {
+    <style>
+        .stat-card .stat-value {
+            font-size: 1.6rem;
+            font-weight: 700;
+        }
+
+        .expense-card .amount {
+            font-size: 1.15rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .share-chip {
+            font-weight: 500;
+        }
+
+        .balance-positive {
+            color: var(--bs-success);
+        }
+
+        .balance-negative {
+            color: var(--bs-danger);
+        }
+
+        .summary-sticky {
+            position: sticky;
+            top: 1rem;
+        }
+
+        /* Hesap makinesi */
+        .calc-display {
+            background: var(--bs-tertiary-bg);
+            border-radius: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            text-align: right;
+            min-height: 4.5rem;
+        }
+
+        .calc-expression {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 1.05rem;
+            color: var(--bs-secondary-color);
+            word-break: break-all;
+            min-height: 1.5rem;
+        }
+
+        .calc-result {
+            font-size: 1.6rem;
+            font-weight: 700;
+        }
+
+        .calc-result.is-error {
+            font-size: 1rem;
+            color: var(--bs-danger);
+        }
+
+        .calc-keys {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.4rem;
+        }
+
+        .calc-keys .btn {
+            font-size: 1.15rem;
+            padding: 0.55rem 0;
+        }
+
+        .calc-keys .key-equals {
+            grid-row: span 2;
+        }
+
+        .live-toasts {
+            position: fixed;
+            right: 1rem;
+            bottom: 1rem;
+            z-index: 1080;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            max-width: 320px;
+        }
+    </style>
+}
+
+<div class="container py-4" id="budgetApp"
+     data-trip-id="@Model.TripId"
+     data-can-edit="@(Model.CanEdit ? "true" : "false")"
+     data-user-id="@Model.CurrentUserId"
+     data-default-date="@Model.DefaultDate.ToString("yyyy-MM-dd")">
+
+    <a asp-controller="Trips" asp-action="Details" asp-route-id="@Model.TripId" class="small text-decoration-none">
+        <i class="bi bi-arrow-left"></i> @Model.TripName
+    </a>
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mt-2 mb-3">
+        <div>
+            <h1 class="h3 fw-bold mb-0">
+                Bütçe
+                <span id="liveStatus" class="badge bg-secondary align-middle fs-6 fw-normal ms-1" title="Anlık güncelleme bağlantısı">
+                    <i class="bi bi-broadcast me-1"></i><span>Bağlanıyor…</span>
+                </span>
+            </h1>
+            <p class="text-muted mb-0">
+                @Model.StartDate.ToString("d MMMM yyyy", culture) – @Model.EndDate.ToString("d MMMM yyyy", culture) · @Model.Members.Count kişi
+            </p>
+        </div>
+        @if (Model.CanEdit)
+        {
+            <button type="button" class="btn btn-ortak" id="addExpenseBtn">
+                <i class="bi bi-plus-lg me-1"></i>Harcama Ekle
+            </button>
+        }
+    </div>
+
+    <div id="pageError" class="alert alert-danger d-none" role="alert"></div>
+
+    @if (!Model.CanEdit)
+    {
+        <div class="alert alert-secondary small">
+            <i class="bi bi-eye me-1"></i>Bu gezide <strong>İzleyici</strong> rolündesin. Harcamaları ve borç özetini görebilirsin ama harcama ekleyemezsin.
+        </div>
+    }
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm stat-card h-100">
+                <div class="card-body">
+                    <div class="small text-muted"><i class="bi bi-wallet2 me-1"></i>Toplam harcama</div>
+                    <div class="stat-value" id="statTotal">–</div>
+                    <div class="small text-muted" id="statCount"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm stat-card h-100">
+                <div class="card-body">
+                    <div class="small text-muted"><i class="bi bi-people me-1"></i>Kişi başı ortalama</div>
+                    <div class="stat-value" id="statAverage">–</div>
+                    <div class="small text-muted">@Model.Members.Count kişiye bölündüğünde</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm stat-card h-100">
+                <div class="card-body">
+                    <div class="small text-muted"><i class="bi bi-person-check me-1"></i>Senin durumun</div>
+                    <div class="stat-value" id="statMine">–</div>
+                    <div class="small text-muted" id="statMineText"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <h2 class="h5 fw-bold mb-3"><i class="bi bi-receipt me-1"></i>Harcamalar</h2>
+            <div id="expenseList" class="d-flex flex-column gap-2"></div>
+            <div id="expenseEmpty" class="text-center text-muted py-5 d-none">
+                <i class="bi bi-receipt fs-1 d-block mb-2"></i>
+                Henüz harcama yok.
+                @if (Model.CanEdit)
+                {
+                    <text>Yolculuk, konaklama, yemek… İlk harcamayı <strong>Harcama Ekle</strong> ile gir.</text>
+                }
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="summary-sticky">
+                <div class="card border-0 shadow-sm mb-3">
+                    <div class="card-body">
+                        <h2 class="h6 fw-bold mb-3"><i class="bi bi-bar-chart me-1"></i>Kim ne ödedi?</h2>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead>
+                                    <tr class="small text-muted">
+                                        <th>Kişi</th>
+                                        <th class="text-end">Ödedi</th>
+                                        <th class="text-end">Payı</th>
+                                        <th class="text-end">Bakiye</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="balanceRows"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <h2 class="h6 fw-bold mb-1"><i class="bi bi-arrow-left-right me-1"></i>Hesaplaşma</h2>
+                        <p class="small text-muted">Herkesin hesabını kapatmak için yapılması gereken ödemeler.</p>
+                        <ul id="settlementList" class="list-group list-group-flush"></ul>
+                        <p id="settlementEmpty" class="small text-success mb-0 d-none">
+                            <i class="bi bi-check-circle me-1"></i>Herkesin hesabı kapalı, kimsenin kimseye borcu yok.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model.CanEdit)
+{
+    <div class="modal fade" id="expenseModal" tabindex="-1" aria-labelledby="expenseModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <form class="modal-content" id="expenseForm" novalidate>
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="expenseModalTitle">Harcama Ekle</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="formError" class="alert alert-danger d-none py-2 small" role="alert"></div>
+
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold mb-1">Tutar</label>
+                            <div class="calc-display mb-2" id="calcDisplay" tabindex="0" aria-label="Hesap makinesi; klavyeden de yazabilirsin">
+                                <div class="calc-expression" id="calcExpression"></div>
+                                <div class="calc-result" id="calcResult">0,00 ₺</div>
+                            </div>
+                            <div class="calc-keys" id="calcKeys">
+                                <button type="button" class="btn btn-outline-danger" data-key="C" title="Temizle">C</button>
+                                <button type="button" class="btn btn-outline-secondary" data-key="back" title="Sil"><i class="bi bi-backspace"></i></button>
+                                <button type="button" class="btn btn-outline-secondary" data-key="/">÷</button>
+                                <button type="button" class="btn btn-outline-secondary" data-key="*">×</button>
+
+                                <button type="button" class="btn btn-light border" data-key="7">7</button>
+                                <button type="button" class="btn btn-light border" data-key="8">8</button>
+                                <button type="button" class="btn btn-light border" data-key="9">9</button>
+                                <button type="button" class="btn btn-outline-secondary" data-key="-">−</button>
+
+                                <button type="button" class="btn btn-light border" data-key="4">4</button>
+                                <button type="button" class="btn btn-light border" data-key="5">5</button>
+                                <button type="button" class="btn btn-light border" data-key="6">6</button>
+                                <button type="button" class="btn btn-outline-secondary" data-key="+">+</button>
+
+                                <button type="button" class="btn btn-light border" data-key="1">1</button>
+                                <button type="button" class="btn btn-light border" data-key="2">2</button>
+                                <button type="button" class="btn btn-light border" data-key="3">3</button>
+                                <button type="button" class="btn btn-ortak key-equals" data-key="=">=</button>
+
+                                <button type="button" class="btn btn-light border" data-key="00">00</button>
+                                <button type="button" class="btn btn-light border" data-key="0">0</button>
+                                <button type="button" class="btn btn-light border" data-key=",">,</button>
+                            </div>
+                            <div class="form-text">Örn. 3 kişilik müze bileti için <code>3×250</code>, iki fişi toplamak için <code>420+185,50</code> yaz.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="expDescription" class="form-label fw-semibold mb-1">Açıklama</label>
+                                <input type="text" class="form-control" id="expDescription" maxlength="150" placeholder="örn. Akşam yemeği" required />
+                            </div>
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <label for="expDate" class="form-label fw-semibold mb-1">Tarih</label>
+                                    <input type="date" class="form-control" id="expDate" required />
+                                </div>
+                                <div class="col-6">
+                                    <label for="expPaidBy" class="form-label fw-semibold mb-1">Kim ödedi?</label>
+                                    <select class="form-select" id="expPaidBy">
+                                        @foreach (var member in Model.Members)
+                                        {
+                                            <option value="@member.UserId">@member.FullName</option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+
+                            <label class="form-label fw-semibold mb-1">Nasıl bölünsün?</label>
+                            <div class="btn-group w-100 mb-2" role="group" aria-label="Bölüşüm türü">
+                                <input type="radio" class="btn-check" name="splitMode" id="splitEqual" value="equal" checked />
+                                <label class="btn btn-outline-secondary btn-sm" for="splitEqual"><i class="bi bi-distribute-horizontal me-1"></i>Eşit böl</label>
+                                <input type="radio" class="btn-check" name="splitMode" id="splitCustom" value="custom" />
+                                <label class="btn btn-outline-secondary btn-sm" for="splitCustom"><i class="bi bi-sliders me-1"></i>Kişi kişi</label>
+                            </div>
+
+                            <div id="shareRows" class="d-flex flex-column gap-1"></div>
+                            <div class="small mt-2" id="shareInfo"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                    <button type="submit" class="btn btn-ortak" id="saveExpenseBtn">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+<div id="liveToasts" class="live-toasts" aria-live="polite"></div>
+
+<script type="application/json" id="membersData">@Html.Raw(membersJson)</script>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
+    <script src="~/js/expenses.js" asp-append-version="true"></script>
+}
