@@ -110,4 +110,11 @@ class Validators {
     if (amount > 1000000) return 'Çok büyük';
     return null;
   }
+
+  static String? checklistText(String? value) {
+    if (value == null || value.trim().isEmpty) return 'Madde metni zorunludur.';
+    final length = value.trim().length;
+    if (length < 2 || length > 150) return 'Madde 2-150 karakter arasında olmalıdır.';
+    return null;
+  }
 }

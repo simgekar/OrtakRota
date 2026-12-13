@@ -73,6 +73,10 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
     _reload();
   }
 
+  Future<void> _openChecklist() async {
+    await context.push('/trips/${widget.tripId}/checklist');
+  }
+
   Future<void> _openExpenses() async {
     await context.push('/trips/${widget.tripId}/expenses');
     // Harcama eklenmiş/silinmiş olabilir; sayılar güncellensin
@@ -194,6 +198,7 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
               onOpenPlaces: _openPlaces,
               onOpenItinerary: _openItinerary,
               onOpenExpenses: _openExpenses,
+              onOpenChecklist: _openChecklist,
               onCopyCode: () {
                 Clipboard.setData(ClipboardData(text: loaded.inviteCode));
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -226,6 +231,7 @@ class _TripDetailBody extends StatelessWidget {
     required this.onOpenPlaces,
     required this.onOpenItinerary,
     required this.onOpenExpenses,
+    required this.onOpenChecklist,
   });
 
   final Trip trip;
@@ -239,6 +245,7 @@ class _TripDetailBody extends StatelessWidget {
   final VoidCallback onOpenPlaces;
   final VoidCallback onOpenItinerary;
   final VoidCallback onOpenExpenses;
+  final VoidCallback onOpenChecklist;
 
   @override
   Widget build(BuildContext context) {
@@ -341,6 +348,12 @@ class _TripDetailBody extends StatelessWidget {
                 onPressed: onOpenExpenses,
                 icon: const Icon(Icons.receipt_long_outlined),
                 label: const Text('Harcamalar ve Borç Özeti'),
+              ),
+              const SizedBox(height: 8),
+              FilledButton.tonalIcon(
+                onPressed: onOpenChecklist,
+                icon: const Icon(Icons.checklist),
+                label: const Text('Yanımıza Alınacaklar'),
               ),
               const SizedBox(height: 24),
               Text('Üyeler (${trip.members.length})', style: theme.textTheme.titleMedium),

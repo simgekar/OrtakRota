@@ -69,6 +69,16 @@ class _TripsScreenState extends State<TripsScreen> {
           ],
         ),
         actions: [
+          if (user?.isAdmin ?? false)
+            IconButton(
+              tooltip: 'Yönetim paneli',
+              icon: const Icon(Icons.admin_panel_settings_outlined),
+              onPressed: () async {
+                await context.push('/admin');
+                // Panelde gezi silinmiş olabilir
+                if (mounted) _refresh();
+              },
+            ),
           IconButton(
             tooltip: 'Koda katıl',
             icon: const Icon(Icons.group_add_outlined),

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'screens/admin_screen.dart';
+import 'screens/admin_user_screen.dart';
+import 'screens/checklist_screen.dart';
 import 'screens/expense_form_screen.dart';
 import 'screens/expenses_screen.dart';
 import 'screens/itinerary_screen.dart';
@@ -29,7 +32,10 @@ GoRouter createRouter(AuthProvider auth) {
         case AuthStatus.unauthenticated:
           return onAuthPage ? null : '/login';
         case AuthStatus.authenticated:
-          return (onAuthPage || location == '/splash') ? '/trips' : null;
+          if (onAuthPage || location == '/splash') return '/trips';
+          // Yönetim paneline yalnızca Admin girebilir
+          if (location.startsWith('/admin') && !(auth.user?.isAdmin ?? false)) return '/trips';
+          return null;
       }
     },
     routes: [
@@ -46,6 +52,18 @@ GoRouter createRouter(AuthProvider auth) {
       GoRoute(
         path: '/register',
         builder: (context, state) => const RegisterScreen(),
+      ),
+      // Yönetim paneli (yalnızca Admin)
+      GoRoute(
+        path: '/admin',
+        builder: (context, state) => const AdminScreen(),
+        routes: [
+          GoRoute(
+            path: 'users/:userId',
+            builder: (context, state) =>
+                AdminUserScreen(userId: state.pathParameters['userId']!),
+          ),
+        ],
       ),
       GoRoute(
         path: '/trips',
@@ -80,6 +98,14 @@ GoRouter createRouter(AuthProvider auth) {
                 builder: (context, state) {
                   final id = int.parse(state.pathParameters['id']!);
                   return ItineraryScreen(tripId: id);
+                },
+              ),
+              // Ortak "Yanımıza Alınacaklar" listesi
+              GoRoute(
+                path: 'checklist',
+                builder: (context, state) {
+                  final id = int.parse(state.pathParameters['id']!);
+                  return ChecklistScreen(tripId: id);
                 },
               ),
               // Ortak harcamalar, borç özeti ve harcama formları

@@ -25,7 +25,6 @@ Depoda iki dersin dönem projesi birlikte bulunur:
 - Leaflet + OpenStreetMap harita, Nominatim mekan arama
 - ASP.NET Core SignalR (WebSocket) ile anlık güncelleme
 - SortableJS ile sürükle-bırak günlük plan
-- Hesap makinesi tuş takımı ve kuruş hassasiyetinde harcama bölüşümü (saf JavaScript ve C#)
 
 ## Proje yapısı
 
@@ -204,27 +203,7 @@ Gezinin detay sayfasındaki **Planı Aç** butonu (`/Trips/{id}/Plan`) gezinin h
 | PUT | `/api/itinerary/{id}` | Kurucu / Düzenleyici | Saat ve not: `{ "startTime": "14:30", "note": "Bilet al" }` |
 | DELETE | `/api/itinerary/{id}` | Kurucu / Düzenleyici | Kartı plandan çıkarır (mekan fikir havuzunda kalır) |
 
-### 11. Bütçe ve harcama bölüşümü
-
-Gezinin detay sayfasındaki **Bütçeyi Aç** butonu (`/Trips/{id}/Butce`) gezinin ortak harcamalarını açar. Üstte toplam harcama, kişi başı ortalama ve giriş yapan kullanıcının alacaklı mı borçlu mu olduğu görünür.
-
-- **Harcama Ekle:** tutar, sayfadaki **hesap makinesi tuş takımıyla** girilir (klavyeden de yazılabilir). `3×250` ya da `420+185,50` gibi işlemler doğrudan yazılabilir; işlem `eval` kullanılmadan, çarpma ve bölme önce yapılacak şekilde hesaplanır.
-- **Bölüşüm:** *Eşit böl* seçilirse tutar işaretlenen kişiler arasında kuruşuna kadar bölünür (100 ₺ / 3 = 33,34 + 33,33 + 33,33). *Kişi kişi* seçilirse herkesin payı ayrı girilir; form, dağıtılmayan ya da fazla girilen tutarı anında gösterir.
-- **Kim ne ödedi?** tablosunda her üyenin ödediği, kendisine düşen pay ve bakiyesi (yeşil: alacaklı, kırmızı: borçlu) görünür.
-- **Hesaplaşma:** en çok borçlu olan en çok alacaklıya öder; böylece herkesin hesabı az sayıda ödemeyle kapanır.
-
-Harcamayı Kurucu ve Düzenleyici ekler. Düzenleyici yalnızca kendi ödediği harcamayı, Kurucu ise tüm harcamaları düzenleyip silebilir. Değişiklikler SignalR ile aynı gezideki diğer üyelere anında yansır.
-
-| Metot | Uç nokta | Yetki | Açıklama |
-|---|---|---|---|
-| GET | `/api/trips/{tripId}/expenses` | Gezi üyesi | Harcamalar, kişilere düşen paylarıyla (en yeni tarih en üstte) |
-| GET | `/api/expenses/{id}` | Gezi üyesi | Harcama detayı |
-| POST | `/api/trips/{tripId}/expenses` | Kurucu / Düzenleyici | Eşit bölüşüm: `{ "description": "Akşam yemeği", "amount": 900, "date": "2026-12-06", "splitMode": "equal", "participantIds": ["…", "…"] }` · Kişi kişi: `"splitMode": "custom", "shares": [ { "userId": "…", "amount": 600 } ]` |
-| PUT | `/api/expenses/{id}` | Ödeyen Düzenleyici / Kurucu | Harcamayı ve paylarını günceller |
-| DELETE | `/api/expenses/{id}` | Ödeyen Düzenleyici / Kurucu | Harcamayı siler |
-| GET | `/api/trips/{tripId}/expenses/summary` | Gezi üyesi | Toplam; kişi başı ödenen, düşen pay ve bakiye; hesaplaşma listesi |
-
-### 12. Yönetim paneli
+### 11. Yönetim paneli
 
 `Admin` rolündeki kullanıcılar menüde **Yönetim** bağlantısını görür (`/Admin`). Diğer kullanıcılar bu sayfalara girmeye çalışırsa "Erişim engellendi" sayfasına yönlendirilir.
 
@@ -245,7 +224,6 @@ Yönetici kendi hesabını kilitleyemez ve kendi yönetici yetkisini kaldıramaz
 | 4 | Simge Karsavuranoğlu | Yönetim paneli (kullanıcılar, rol atama, hesap kilitleme, gezi ve mekan yönetimi); mekanlar için +1 / –1 oylama, kullanıcı başına tek oy, puana göre sıralama |
 | 5 | Rana Berkdemir | SignalR ile anlık güncelleme: TripHub ve gezi başına grup, mekan ve oy değişikliklerinin yayınlanması; istemcide canlı güncelleme, bağlantı durumu göstergesi, yeniden bağlanma ve bildirimler |
 | 6 | Rana Berkdemir | Günlük plan: gün kartları, fikir havuzundan sürükle-bırak (SortableJS), gün içinde sıralama ve günler arası taşıma, saat ve not, günün rotası haritada; günlük plan Web API'si ve değişikliklerin SignalR ile yayınlanması |
-| 7 | Rana Berkdemir | Bütçe: harcama ekleme ve düzenleme, hesap makinesi tuş takımıyla tutar girişi, eşit ya da kişi kişi bölüşüm, kişi başı bakiye ve hesaplaşma listesi; bütçe Web API'si ve değişikliklerin SignalR ile yayınlanması |
 
 ---
 
@@ -374,4 +352,4 @@ flutter run --dart-define=API_URL=http://192.168.1.20:5180
 | 4 | Simge Karsavuranoğlu | API: Fikir havuzu için Places uç noktaları (CRUD, kategori filtresi) ve Votes (+1/-1 oy, oyu değiştirme/geri alma, puana göre sıralama) |
 | 5 | Rana Berkdemir | API: Günlük plan (ItineraryItems) uç noktaları — gün gün listeleme, ekleme, güne taşıma, sıralama, silme · Mobil (Simge): Günlük Plan ekranı, sürükle-bırak sıralama, plana mekan ekleme, günün rotası haritada |
 | 6 | Rana Berkdemir | API: Ortak harcamalar (Expenses, ExpenseShares) — eşit ya da kişi kişi bölüşüm, kuruş hassasiyetinde paylaştırma; borç özeti ve en az sayıda ödemeyle hesaplaşma listesi · Mobil (Simge): Harcamalar ekranı, eşit ya da kişi kişi bölüşümlü harcama ekleme/düzenleme formu, Borç Özeti sekmesinde bakiyeler ve hesaplaşma listesi |
-| 7 | Rana Berkdemir | API: Ortak "Yanımıza Alınacaklar" listesi (ChecklistItems) — ekleme, işaretleme (işaretleyen kişiyle), düzenleme, silme, tamamlananları temizleme; yalnızca Admin'e açık yönetim uç noktaları — özet istatistikler, kullanıcı arama ve detay, rol değiştirme, hesabı askıya alma, roller ve tüm geziler |
+| 7 | Rana Berkdemir | API: Ortak "Yanımıza Alınacaklar" listesi (ChecklistItems) — ekleme, işaretleme (işaretleyen kişiyle), düzenleme, silme, tamamlananları temizleme; yalnızca Admin'e açık yönetim uç noktaları — özet istatistikler, kullanıcı arama ve detay, rol değiştirme, hesabı askıya alma, roller ve tüm geziler · Mobil (Simge): Yanımıza Alınacaklar ekranı (ilerleme çubuğu, ekleme, işaretleme, düzenleme, kaydırarak silme ve geri alma, tamamlananları temizleme); Yönetim Paneli — özet ve roller, kullanıcı arama, rol değiştirme ve askıya alma, tüm gezileri listeleme ve silme |
