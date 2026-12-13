@@ -56,11 +56,17 @@ public class AuthController : ControllerBase
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<AuthResponseDto>> Login(LoginDto dto)
     {
         var user = await _userManager.FindByEmailAsync(dto.Email.Trim());
         if (user is null || !await _userManager.CheckPasswordAsync(user, dto.Password))
             return Unauthorized(new { message = "E-posta veya şifre hatalı." });
+
+        // Yönetici tarafından askıya alınan hesap giriş yapamaz
+        if (await _userManager.IsLockedOutAsync(user))
+            return StatusCode(StatusCodes.Status403Forbidden,
+                new { message = "Hesabın yönetici tarafından askıya alındı." });
 
         return Ok(await _tokenService.CreateTokenAsync(user));
     }

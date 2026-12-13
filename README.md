@@ -297,7 +297,20 @@ dotnet run
 | PUT | `/api/expenses/{id}` | Ödeyen / Kurucu | Harcamayı ve paylarını günceller |
 | DELETE | `/api/expenses/{id}` | Ödeyen / Kurucu | Harcamayı siler |
 | GET | `/api/trips/{tripId}/expenses/summary` | Üye | Borç özeti: kişi başı ödenen, payına düşen, bakiye ve "kim kime ne kadar ödemeli" listesi |
-| GET | `/api/users` | Admin | Tüm kullanıcılar ve rolleri |
+| GET | `/api/trips/{tripId}/checklist` | Üye | "Yanımıza Alınacaklar" listesi (önce yapılmamışlar), toplam ve tamamlanan sayısı |
+| POST | `/api/trips/{tripId}/checklist` | Kurucu / Düzenleyici | Madde ekler: `{ "text": "Pasaport" }` (aynı madde iki kez eklenmez) |
+| PUT | `/api/checklist/{id}` | Kurucu / Düzenleyici | Madde metnini günceller |
+| PUT | `/api/checklist/{id}/done` | Kurucu / Düzenleyici | Maddeyi işaretler ya da işareti kaldırır: `{ "isDone": true }` (işaretleyen kişi kaydedilir) |
+| DELETE | `/api/checklist/{id}` | Kurucu / Düzenleyici | Maddeyi siler |
+| DELETE | `/api/trips/{tripId}/checklist/done` | Kurucu / Düzenleyici | Tamamlanan maddeleri topluca temizler |
+| GET | `/api/users` | Admin | Tüm kullanıcılar: roller, askıda mı, gezi sayısı (`?search=` ile ad/e-posta araması) |
+| GET | `/api/users/{id}` | Admin | Kullanıcı detayı ve üyesi olduğu geziler |
+| PUT | `/api/users/{id}/role` | Admin | Site rolünü değiştirir: `{ "role": "Admin" }` ya da `{ "role": "User" }` (kendi rolünü ve son yöneticiyi düşüremez) |
+| PUT | `/api/users/{id}/lock` | Admin | Hesabı askıya alır / açar: `{ "isLocked": true }`; askıdaki kullanıcı giriş yapamaz, elindeki token da geçersiz olur |
+| GET | `/api/admin/stats` | Admin | Özet: kullanıcı, yönetici, askıdaki hesap, gezi, mekan, harcama sayıları ve toplam harcama |
+| GET | `/api/admin/roles` | Admin | Site rolleri ve her roldeki kullanıcı sayısı |
+| GET | `/api/admin/trips` | Admin | Sistemdeki tüm geziler: kurucu, üye/mekan/harcama sayısı, toplam harcama (`?search=`) |
+| DELETE | `/api/admin/trips/{id}` | Admin | Geziyi içindeki her şeyle birlikte siler |
 
 **Gezi içi roller:** Kurucu (Owner) her şeyi yapar; Düzenleyici (Editor) gezi bilgilerini günceller; İzleyici (Viewer) yalnızca görüntüler. Admin tüm gezilerde kurucu yetkisine sahiptir.
 
@@ -339,3 +352,4 @@ flutter run --dart-define=API_URL=http://192.168.1.20:5180
 | 4 | Simge Karsavuranoğlu | API: Fikir havuzu için Places uç noktaları (CRUD, kategori filtresi) ve Votes (+1/-1 oy, oyu değiştirme/geri alma, puana göre sıralama) |
 | 5 | Rana Berkdemir | API: Günlük plan (ItineraryItems) uç noktaları — gün gün listeleme, ekleme, güne taşıma, sıralama, silme · Mobil (Simge): Günlük Plan ekranı, sürükle-bırak sıralama, plana mekan ekleme, günün rotası haritada |
 | 6 | Rana Berkdemir | API: Ortak harcamalar (Expenses, ExpenseShares) — eşit ya da kişi kişi bölüşüm, kuruş hassasiyetinde paylaştırma; borç özeti ve en az sayıda ödemeyle hesaplaşma listesi · Mobil (Simge): Harcamalar ekranı, eşit ya da kişi kişi bölüşümlü harcama ekleme/düzenleme formu, Borç Özeti sekmesinde bakiyeler ve hesaplaşma listesi |
+| 7 | Rana Berkdemir | API: Ortak "Yanımıza Alınacaklar" listesi (ChecklistItems) — ekleme, işaretleme (işaretleyen kişiyle), düzenleme, silme, tamamlananları temizleme; yalnızca Admin'e açık yönetim uç noktaları — özet istatistikler, kullanıcı arama ve detay, rol değiştirme, hesabı askıya alma, roller ve tüm geziler |

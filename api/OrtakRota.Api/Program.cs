@@ -59,6 +59,19 @@ builder.Services
             NameClaimType = JwtRegisteredClaimNames.Name,
             RoleClaimType = TokenService.RoleClaimType
         };
+
+        // Yönetici bir hesabı askıya alırsa o kullanıcının elindeki token da hemen geçersiz olur
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var userId = context.Principal?.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+                var userManager = context.HttpContext.RequestServices.GetRequiredService<UserManager<AppUser>>();
+                var user = userId is null ? null : await userManager.FindByIdAsync(userId);
+                if (user is null || await userManager.IsLockedOutAsync(user))
+                    context.Fail("Hesap bulunamadı ya da askıya alındı.");
+            }
+        };
     });
 builder.Services.AddAuthorization();
 
