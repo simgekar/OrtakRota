@@ -26,7 +26,8 @@ public class UsersController : ControllerBase
         _db = db;
     }
 
-    // GET: api/users?search=ayse  — ad veya e-postada arar
+    /// <summary>Tüm kullanıcılar, isteğe bağlı aramayla (yalnızca Admin)</summary>
+    /// <remarks>GET: api/users?search=ayse  — ad veya e-postada arar</remarks>
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -69,7 +70,8 @@ public class UsersController : ControllerBase
         }).ToList());
     }
 
-    // GET: api/users/{id}  — kullanıcı ve üyesi olduğu geziler
+    /// <summary>Kullanıcı detayı ve üyesi olduğu geziler (yalnızca Admin)</summary>
+    /// <remarks>GET: api/users/{id}  — kullanıcı ve üyesi olduğu geziler</remarks>
     [HttpGet("{id}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -106,7 +108,8 @@ public class UsersController : ControllerBase
         });
     }
 
-    // PUT: api/users/{id}/role  { "role": "Admin" }  — kullanıcının tek site rolü olur
+    /// <summary>Kullanıcının site rolünü değiştirir (yalnızca Admin)</summary>
+    /// <remarks>PUT: api/users/{id}/role  { "role": "Admin" }  — kullanıcının tek site rolü olur</remarks>
     [HttpPut("{id}/role")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -134,7 +137,8 @@ public class UsersController : ControllerBase
         return NoContent();
     }
 
-    // PUT: api/users/{id}/lock  { "isLocked": true }  — askıya alınan kullanıcı giriş yapamaz
+    /// <summary>Hesabı askıya alır ya da açar (yalnızca Admin)</summary>
+    /// <remarks>PUT: api/users/{id}/lock  { "isLocked": true }  — askıya alınan kullanıcı giriş yapamaz</remarks>
     [HttpPut("{id}/lock")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

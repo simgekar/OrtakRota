@@ -25,7 +25,8 @@ public class ChecklistController : ControllerBase
         _access = access;
     }
 
-    // GET: api/trips/5/checklist
+    /// <summary>Gezinin "Yanımıza Alınacaklar" listesi</summary>
+    /// <remarks>GET: api/trips/5/checklist</remarks>
     [HttpGet("trips/{tripId:int}/checklist")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -62,7 +63,8 @@ public class ChecklistController : ControllerBase
         });
     }
 
-    // POST: api/trips/5/checklist  { "text": "Pasaport" }
+    /// <summary>Listeye madde ekler (Kurucu / Düzenleyici)</summary>
+    /// <remarks>POST: api/trips/5/checklist  { "text": "Pasaport" }</remarks>
     [HttpPost("trips/{tripId:int}/checklist")]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -90,7 +92,8 @@ public class ChecklistController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = item.Id }, await LoadAsync(item.Id));
     }
 
-    // GET: api/checklist/7
+    /// <summary>Tek bir liste maddesi</summary>
+    /// <remarks>GET: api/checklist/7</remarks>
     [HttpGet("checklist/{id:int}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -103,7 +106,8 @@ public class ChecklistController : ControllerBase
         return Ok(await LoadAsync(id));
     }
 
-    // PUT: api/checklist/7  { "text": "Pasaport ve kimlik" }
+    /// <summary>Madde metnini günceller (Kurucu / Düzenleyici)</summary>
+    /// <remarks>PUT: api/checklist/7  { "text": "Pasaport ve kimlik" }</remarks>
     [HttpPut("checklist/{id:int}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -130,7 +134,8 @@ public class ChecklistController : ControllerBase
         return Ok(await LoadAsync(id));
     }
 
-    // PUT: api/checklist/7/done  { "isDone": true }  — işaretleyen kişi kaydedilir
+    /// <summary>Maddeyi işaretler ya da işareti kaldırır (Kurucu / Düzenleyici)</summary>
+    /// <remarks>PUT: api/checklist/7/done  { "isDone": true }  — işaretleyen kişi kaydedilir</remarks>
     [HttpPut("checklist/{id:int}/done")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -151,7 +156,8 @@ public class ChecklistController : ControllerBase
         return Ok(await LoadAsync(id));
     }
 
-    // DELETE: api/checklist/7
+    /// <summary>Liste maddesini siler (Kurucu / Düzenleyici)</summary>
+    /// <remarks>DELETE: api/checklist/7</remarks>
     [HttpDelete("checklist/{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -170,7 +176,8 @@ public class ChecklistController : ControllerBase
         return NoContent();
     }
 
-    // DELETE: api/trips/5/checklist/done  — tamamlanan maddeleri topluca temizler
+    /// <summary>Tamamlanan maddeleri topluca siler (Kurucu / Düzenleyici)</summary>
+    /// <remarks>DELETE: api/trips/5/checklist/done  — tamamlanan maddeleri topluca temizler</remarks>
     [HttpDelete("trips/{tripId:int}/checklist/done")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]

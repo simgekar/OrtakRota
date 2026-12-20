@@ -269,6 +269,9 @@ dotnet run
 | POST | `/api/auth/register` | Herkes | Kayıt olur (User rolü), token döner |
 | POST | `/api/auth/login` | Herkes | Giriş yapar, token döner |
 | GET | `/api/auth/me` | Giriş yapmış | Token sahibinin bilgileri |
+| GET | `/api/profile` | Giriş yapmış | Profil ve özet sayılar: gezi, kurucusu olduğu gezi, eklediği mekan, ödediği harcama sayısı ve toplamı |
+| PUT | `/api/profile` | Giriş yapmış | Ad soyadı günceller: `{ "fullName": "..." }` |
+| PUT | `/api/profile/password` | Giriş yapmış | Şifre değiştirir: `{ "currentPassword", "newPassword", "confirmPassword" }` |
 | GET | `/api/trips` | Giriş yapmış | Üyesi olunan geziler (Admin: tümü), `myRole` ile |
 | GET | `/api/trips/{id}` | Üye | Gezi detayı (üyeler, mekan ve harcama sayısı) |
 | POST | `/api/trips` | Giriş yapmış | Yeni gezi ekler, ekleyen kişi kurucu (Owner) olur |
@@ -314,6 +317,37 @@ dotnet run
 
 **Gezi içi roller:** Kurucu (Owner) her şeyi yapar; Düzenleyici (Editor) gezi bilgilerini günceller; İzleyici (Viewer) yalnızca görüntüler. Admin tüm gezilerde kurucu yetkisine sahiptir.
 
+### Hata yanıtları
+
+API'nin bütün hata yanıtları [ProblemDetails](https://www.rfc-editor.org/rfc/rfc9457) biçiminde (`application/problem+json`) ve Türkçedir:
+
+```json
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.4",
+  "title": "Bu işlem için yetkiniz yok.",
+  "status": 403,
+  "detail": "Bu işlem için gezideki rolünüz ya da site rolünüz yeterli değil.",
+  "instance": "GET /api/admin/stats",
+  "traceId": "00-..."
+}
+```
+
+- **400** doğrulama hatalarında `errors` alanı alan alan Türkçe mesajları içerir.
+- **401 / 403 / 404 / 405** gövdesiz kalmaz; `title` ve `detail` ne yapılması gerektiğini söyler.
+- Beklenmeyen hatalarda (**500**) istemci yığın izi (stack trace) görmez; `traceId` sunucu günlüğündeki kaydı bulmaya yarar. Veritabanı çakışmaları **409** olarak döner.
+
+Swagger sayfasında her uç noktanın Türkçe kısa açıklaması ve örnek isteği görünür (`///` XML açıklamalarından üretilir).
+
+### Uçtan uca test
+
+API çalışırken depo kökünde:
+
+```bash
+bash api/tests/e2e.sh
+```
+
+Betik gerçek bir senaryoyu baştan sona çalıştırır (kayıt → gezi → davet → mekan ve oy → günlük plan → harcama ve borç özeti → kontrol listesi → profil → yetki ve hata yanıtları → yönetim paneli) ve her adımı **GEÇTİ / KALDI** olarak yazar. Her çalıştırmada `@test.com` uzantılı iki test hesabı açar, oluşturduğu test gezisini sonunda siler. Windows'ta Git Bash ile çalıştırılabilir.
+
 ## Flutter uygulamasını çalıştırma (`mobile/`)
 
 ### Gerekenler
@@ -353,3 +387,4 @@ flutter run --dart-define=API_URL=http://192.168.1.20:5180
 | 5 | Rana Berkdemir | API: Günlük plan (ItineraryItems) uç noktaları — gün gün listeleme, ekleme, güne taşıma, sıralama, silme · Mobil (Simge): Günlük Plan ekranı, sürükle-bırak sıralama, plana mekan ekleme, günün rotası haritada |
 | 6 | Rana Berkdemir | API: Ortak harcamalar (Expenses, ExpenseShares) — eşit ya da kişi kişi bölüşüm, kuruş hassasiyetinde paylaştırma; borç özeti ve en az sayıda ödemeyle hesaplaşma listesi · Mobil (Simge): Harcamalar ekranı, eşit ya da kişi kişi bölüşümlü harcama ekleme/düzenleme formu, Borç Özeti sekmesinde bakiyeler ve hesaplaşma listesi |
 | 7 | Rana Berkdemir | API: Ortak "Yanımıza Alınacaklar" listesi (ChecklistItems) — ekleme, işaretleme (işaretleyen kişiyle), düzenleme, silme, tamamlananları temizleme; yalnızca Admin'e açık yönetim uç noktaları — özet istatistikler, kullanıcı arama ve detay, rol değiştirme, hesabı askıya alma, roller ve tüm geziler · Mobil (Simge): Yanımıza Alınacaklar ekranı (ilerleme çubuğu, ekleme, işaretleme, düzenleme, kaydırarak silme ve geri alma, tamamlananları temizleme); Yönetim Paneli — özet ve roller, kullanıcı arama, rol değiştirme ve askıya alma, tüm gezileri listeleme ve silme |
+| 8 | Rana Berkdemir | API: Tek tip Türkçe hata yanıtları (ProblemDetails, genel hata yakalayıcı, 401/403/404 gövdeleri), Swagger açıklamaları (XML yorumlarından), profil uç noktaları (bilgiler, ad güncelleme, şifre değiştirme), uçtan uca test betiği (`api/tests/e2e.sh`) |

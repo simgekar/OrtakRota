@@ -21,7 +21,8 @@ public class TripsController : ControllerBase
         _db = db;
     }
 
-    // GET: api/trips
+    /// <summary>Kullanıcının üyesi olduğu geziler (Admin için tümü)</summary>
+    /// <remarks>GET: api/trips</remarks>
     [HttpGet]
     public async Task<ActionResult<List<TripDto>>> GetAll()
     {
@@ -48,7 +49,8 @@ public class TripsController : ControllerBase
         return Ok(trips);
     }
 
-    // GET: api/trips/5
+    /// <summary>Gezi detayı ve üyeleri</summary>
+    /// <remarks>GET: api/trips/5</remarks>
     [HttpGet("{id:int}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -61,7 +63,8 @@ public class TripsController : ControllerBase
         return Ok(trip);
     }
 
-    // POST: api/trips
+    /// <summary>Yeni gezi oluşturur; oluşturan Kurucu olur</summary>
+    /// <remarks>POST: api/trips</remarks>
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -87,7 +90,8 @@ public class TripsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = trip.Id }, await LoadDetailAsync(trip.Id));
     }
 
-    // PUT: api/trips/5  (Kurucu ve Düzenleyici)
+    /// <summary>Gezi bilgilerini günceller (Kurucu / Düzenleyici)</summary>
+    /// <remarks>PUT: api/trips/5  (Kurucu ve Düzenleyici)</remarks>
     [HttpPut("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -110,7 +114,8 @@ public class TripsController : ControllerBase
         return NoContent();
     }
 
-    // DELETE: api/trips/5  (yalnızca Kurucu)
+    /// <summary>Geziyi siler (yalnızca Kurucu)</summary>
+    /// <remarks>DELETE: api/trips/5  (yalnızca Kurucu)</remarks>
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -128,7 +133,8 @@ public class TripsController : ControllerBase
         return NoContent();
     }
 
-    // POST: api/trips/join  — davet koduyla geziye Düzenleyici olarak katılma
+    /// <summary>Davet koduyla geziye katılır</summary>
+    /// <remarks>POST: api/trips/join  — davet koduyla geziye Düzenleyici olarak katılma</remarks>
     [HttpPost("join")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -152,7 +158,8 @@ public class TripsController : ControllerBase
         return Ok(await LoadDetailAsync(trip.Id));
     }
 
-    // POST: api/trips/5/invite-code  — davet kodunu yeniler, eski kod geçersiz olur (yalnızca Kurucu)
+    /// <summary>Davet kodunu yeniler (yalnızca Kurucu)</summary>
+    /// <remarks>POST: api/trips/5/invite-code  — davet kodunu yeniler, eski kod geçersiz olur (yalnızca Kurucu)</remarks>
     [HttpPost("{id:int}/invite-code")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]

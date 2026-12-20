@@ -34,7 +34,8 @@ public class PlacesController : ControllerBase
         _access = access;
     }
 
-    // GET: api/trips/5/places?category=Food  — en çok oy alandan en aza
+    /// <summary>Gezinin fikir havuzu, en çok oy alan en üstte</summary>
+    /// <remarks>GET: api/trips/5/places?category=Food  — en çok oy alandan en aza</remarks>
     [HttpGet("trips/{tripId:int}/places")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -57,7 +58,8 @@ public class PlacesController : ControllerBase
         return Ok(places);
     }
 
-    // GET: api/places/7
+    /// <summary>Tek bir mekan</summary>
+    /// <remarks>GET: api/places/7</remarks>
     [HttpGet("places/{id:int}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -70,7 +72,8 @@ public class PlacesController : ControllerBase
         return Ok(place);
     }
 
-    // POST: api/trips/5/places  (Kurucu ve Düzenleyici)
+    /// <summary>Fikir havuzuna mekan ekler (Kurucu / Düzenleyici)</summary>
+    /// <remarks>POST: api/trips/5/places  (Kurucu ve Düzenleyici)</remarks>
     [HttpPost("trips/{tripId:int}/places")]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -98,7 +101,8 @@ public class PlacesController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = place.Id }, created);
     }
 
-    // PUT: api/places/7  (mekanı ekleyen kişi ya da Kurucu)
+    /// <summary>Mekanı günceller (ekleyen kişi / Kurucu)</summary>
+    /// <remarks>PUT: api/places/7  (mekanı ekleyen kişi ya da Kurucu)</remarks>
     [HttpPut("places/{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -118,7 +122,8 @@ public class PlacesController : ControllerBase
         return NoContent();
     }
 
-    // DELETE: api/places/7  (mekanı ekleyen kişi ya da Kurucu)
+    /// <summary>Mekanı siler (ekleyen kişi / Kurucu)</summary>
+    /// <remarks>DELETE: api/places/7  (mekanı ekleyen kişi ya da Kurucu)</remarks>
     [HttpDelete("places/{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -137,7 +142,8 @@ public class PlacesController : ControllerBase
         return NoContent();
     }
 
-    // PUT: api/places/7/vote  { "value": 1 }  — oy verir ya da oyu değiştirir (gezinin her üyesi)
+    /// <summary>Mekana +1 / -1 oy verir ya da oyu değiştirir</summary>
+    /// <remarks>PUT: api/places/7/vote  { "value": 1 }  — oy verir ya da oyu değiştirir (gezinin her üyesi)</remarks>
     [HttpPut("places/{id:int}/vote")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -167,7 +173,8 @@ public class PlacesController : ControllerBase
         return Ok(updated);
     }
 
-    // DELETE: api/places/7/vote  — oyu geri alır
+    /// <summary>Mekana verilen oyu geri alır</summary>
+    /// <remarks>DELETE: api/places/7/vote  — oyu geri alır</remarks>
     [HttpDelete("places/{id:int}/vote")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

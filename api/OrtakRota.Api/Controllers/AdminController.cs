@@ -21,7 +21,8 @@ public class AdminController : ControllerBase
         _db = db;
     }
 
-    // GET: api/admin/stats
+    /// <summary>Sistem geneli özet sayılar (yalnızca Admin)</summary>
+    /// <remarks>GET: api/admin/stats</remarks>
     [HttpGet("stats")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -47,7 +48,8 @@ public class AdminController : ControllerBase
         });
     }
 
-    // GET: api/admin/roles  — site rolleri ve her roldeki kullanıcı sayısı
+    /// <summary>Site rolleri ve her roldeki kullanıcı sayısı (yalnızca Admin)</summary>
+    /// <remarks>GET: api/admin/roles  — site rolleri ve her roldeki kullanıcı sayısı</remarks>
     [HttpGet("roles")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<ActionResult<List<RoleDto>>> Roles()
@@ -64,7 +66,8 @@ public class AdminController : ControllerBase
         return Ok(roles);
     }
 
-    // GET: api/admin/trips?search=kapadokya  — sistemdeki tüm geziler (en yeni en üstte)
+    /// <summary>Sistemdeki tüm geziler, isteğe bağlı aramayla (yalnızca Admin)</summary>
+    /// <remarks>GET: api/admin/trips?search=kapadokya  — sistemdeki tüm geziler (en yeni en üstte)</remarks>
     [HttpGet("trips")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<ActionResult<List<AdminTripDto>>> Trips(string? search)
@@ -97,7 +100,8 @@ public class AdminController : ControllerBase
         return Ok(trips);
     }
 
-    // DELETE: api/admin/trips/5  — uygunsuz ya da terk edilmiş geziyi siler (içindeki her şeyle birlikte)
+    /// <summary>Bir geziyi içindeki her şeyle birlikte siler (yalnızca Admin)</summary>
+    /// <remarks>DELETE: api/admin/trips/5  — uygunsuz ya da terk edilmiş geziyi siler (içindeki her şeyle birlikte)</remarks>
     [HttpDelete("trips/{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

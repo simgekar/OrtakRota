@@ -22,7 +22,8 @@ public class TripMembersController : ControllerBase
         _db = db;
     }
 
-    // GET: api/trips/5/members
+    /// <summary>Gezinin üyeleri ve rolleri</summary>
+    /// <remarks>GET: api/trips/5/members</remarks>
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -49,7 +50,8 @@ public class TripMembersController : ControllerBase
         return Ok(members);
     }
 
-    // PUT: api/trips/5/members/{userId}  — üyenin rolünü Düzenleyici/İzleyici yapar (yalnızca Kurucu)
+    /// <summary>Üyenin rolünü değiştirir (yalnızca Kurucu)</summary>
+    /// <remarks>PUT: api/trips/5/members/{userId}  — üyenin rolünü Düzenleyici/İzleyici yapar (yalnızca Kurucu)</remarks>
     [HttpPut("{userId}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -77,7 +79,8 @@ public class TripMembersController : ControllerBase
     }
 
     // DELETE: api/trips/5/members/{userId}
-    // Kendi kimliğiyle çağrılırsa geziden ayrılma; başkası için çağrılırsa üyeyi çıkarma (yalnızca Kurucu)
+    /// <summary>Geziden ayrılır ya da üyeyi çıkarır</summary>
+    /// <remarks>DELETE: api/trips/5/members/{userId}  — kendi kimliğiyle çağrılırsa geziden ayrılma; başkası için çağrılırsa üyeyi çıkarma (yalnızca Kurucu)</remarks>
     [HttpDelete("{userId}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

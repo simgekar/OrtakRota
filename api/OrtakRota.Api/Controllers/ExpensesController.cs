@@ -24,7 +24,8 @@ public class ExpensesController : ControllerBase
         _access = access;
     }
 
-    // GET: api/trips/5/expenses  — en yeni tarihli harcama en üstte
+    /// <summary>Gezinin harcamaları, payları ile</summary>
+    /// <remarks>GET: api/trips/5/expenses  — en yeni tarihli harcama en üstte</remarks>
     [HttpGet("trips/{tripId:int}/expenses")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -44,7 +45,8 @@ public class ExpensesController : ControllerBase
         return Ok(expenses);
     }
 
-    // GET: api/expenses/7
+    /// <summary>Tek bir harcama ve payları</summary>
+    /// <remarks>GET: api/expenses/7</remarks>
     [HttpGet("expenses/{id:int}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -57,7 +59,8 @@ public class ExpensesController : ControllerBase
         return Ok(expense);
     }
 
-    // POST: api/trips/5/expenses  (Kurucu ve Düzenleyici)
+    /// <summary>Harcama ekler: eşit ya da kişi kişi bölüşüm (Kurucu / Düzenleyici)</summary>
+    /// <remarks>POST: api/trips/5/expenses  (Kurucu ve Düzenleyici)</remarks>
     [HttpPost("trips/{tripId:int}/expenses")]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -82,7 +85,8 @@ public class ExpensesController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = expense.Id }, await LoadAsync(expense.Id));
     }
 
-    // PUT: api/expenses/7  (ödeyen kişi ya da Kurucu)
+    /// <summary>Harcamayı ve paylarını günceller (ödeyen kişi / Kurucu)</summary>
+    /// <remarks>PUT: api/expenses/7  (ödeyen kişi ya da Kurucu)</remarks>
     [HttpPut("expenses/{id:int}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -105,7 +109,8 @@ public class ExpensesController : ControllerBase
         return Ok(await LoadAsync(expense.Id));
     }
 
-    // DELETE: api/expenses/7  (ödeyen kişi ya da Kurucu)
+    /// <summary>Harcamayı siler (ödeyen kişi / Kurucu)</summary>
+    /// <remarks>DELETE: api/expenses/7  (ödeyen kişi ya da Kurucu)</remarks>
     [HttpDelete("expenses/{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -124,7 +129,8 @@ public class ExpensesController : ControllerBase
         return NoContent();
     }
 
-    // GET: api/trips/5/expenses/summary  — kim ne ödedi, kime ne düştü, kim kime ne kadar ödemeli
+    /// <summary>Borç özeti ve en az ödemeyle hesaplaşma listesi</summary>
+    /// <remarks>GET: api/trips/5/expenses/summary  — kim ne ödedi, kime ne düştü, kim kime ne kadar ödemeli</remarks>
     [HttpGet("trips/{tripId:int}/expenses/summary")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

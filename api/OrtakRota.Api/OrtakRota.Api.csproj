@@ -6,6 +6,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>OrtakRota.Api</RootNamespace>
     <!-- Web projesiyle aynı User Secrets kimliği: bağlantı dizesi iki projede ortak kullanılır -->
+    <!-- /// açıklamaları Swagger dokümanına aktarılsın; açıklaması olmayan üyeler için uyarı verilmesin -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);1591</NoWarn>
     <UserSecretsId>ortakrota-web-7d1f0c2a-5b8e-4c1e-9a3f-2b6d4e8f1a90</UserSecretsId>
   </PropertyGroup>
 

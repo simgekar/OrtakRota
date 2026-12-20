@@ -25,7 +25,8 @@ public class ItineraryController : ControllerBase
         _access = access;
     }
 
-    // GET: api/trips/5/itinerary  — gezinin tüm günleri, her gün kendi sırasıyla (boş günler dahil)
+    /// <summary>Gezinin gün gün planı</summary>
+    /// <remarks>GET: api/trips/5/itinerary  — gezinin tüm günleri, her gün kendi sırasıyla (boş günler dahil)</remarks>
     [HttpGet("trips/{tripId:int}/itinerary")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -93,7 +94,8 @@ public class ItineraryController : ControllerBase
         return Ok(result);
     }
 
-    // POST: api/trips/5/itinerary  — mekanı seçilen günün sonuna ekler (Kurucu ve Düzenleyici)
+    /// <summary>Mekanı bir günün planına ekler (Kurucu / Düzenleyici)</summary>
+    /// <remarks>POST: api/trips/5/itinerary  — mekanı seçilen günün sonuna ekler (Kurucu ve Düzenleyici)</remarks>
     [HttpPost("trips/{tripId:int}/itinerary")]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -131,7 +133,8 @@ public class ItineraryController : ControllerBase
         return CreatedAtAction(nameof(Get), new { tripId }, await LoadItemAsync(item.Id));
     }
 
-    // PUT: api/itinerary/7  — gününü, saatini veya notunu değiştirir; başka güne taşınırsa o günün sonuna eklenir
+    /// <summary>Plan öğesinin gününü, saatini veya notunu değiştirir</summary>
+    /// <remarks>PUT: api/itinerary/7  — gününü, saatini veya notunu değiştirir; başka güne taşınırsa o günün sonuna eklenir</remarks>
     [HttpPut("itinerary/{id:int}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -167,7 +170,8 @@ public class ItineraryController : ControllerBase
         return Ok(await LoadItemAsync(item.Id));
     }
 
-    // DELETE: api/itinerary/7  — plandan çıkarır (mekan fikir havuzunda kalır)
+    /// <summary>Mekanı plandan çıkarır</summary>
+    /// <remarks>DELETE: api/itinerary/7  — plandan çıkarır (mekan fikir havuzunda kalır)</remarks>
     [HttpDelete("itinerary/{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -188,7 +192,8 @@ public class ItineraryController : ControllerBase
         return NoContent();
     }
 
-    // PUT: api/trips/5/itinerary/days/2/order  { "itemIds": [12, 9, 15] }  — günün yeni sırası
+    /// <summary>Bir günün sırasını yeniden düzenler</summary>
+    /// <remarks>PUT: api/trips/5/itinerary/days/2/order  { "itemIds": [12, 9, 15] }  — günün yeni sırası</remarks>
     [HttpPut("trips/{tripId:int}/itinerary/days/{dayNumber:int}/order")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

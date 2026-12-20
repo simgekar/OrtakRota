@@ -23,7 +23,8 @@ public class AuthController : ControllerBase
         _tokenService = tokenService;
     }
 
-    // POST: api/auth/register
+    /// <summary>Yeni hesap oluşturur ve giriş token'ı döner</summary>
+    /// <remarks>POST: api/auth/register</remarks>
     [HttpPost("register")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -51,7 +52,8 @@ public class AuthController : ControllerBase
         return Ok(await _tokenService.CreateTokenAsync(user));
     }
 
-    // POST: api/auth/login
+    /// <summary>E-posta ve şifreyle giriş yapar, JWT token döner</summary>
+    /// <remarks>POST: api/auth/login</remarks>
     [HttpPost("login")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -71,7 +73,8 @@ public class AuthController : ControllerBase
         return Ok(await _tokenService.CreateTokenAsync(user));
     }
 
-    // GET: api/auth/me  (token'ı geçerli olan kullanıcının bilgileri)
+    /// <summary>Token sahibi kullanıcının bilgileri</summary>
+    /// <remarks>GET: api/auth/me  (token'ı geçerli olan kullanıcının bilgileri)</remarks>
     [HttpGet("me")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]

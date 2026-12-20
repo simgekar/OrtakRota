@@ -1,4 +1,6 @@
 using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Unicode;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -75,13 +77,46 @@ builder.Services
     });
 builder.Services.AddAuthorization();
 
+// Türkçe karakterler (ş, ı, ğ...) JSON'da \u015f gibi kaçış dizisine çevrilmeden yazılsın
+var turkishFriendlyEncoder = JavaScriptEncoder.Create(UnicodeRanges.All);
+
 builder.Services.AddControllers()
-    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+    .AddJsonOptions(o =>
+    {
+        o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        o.JsonSerializerOptions.Encoder = turkishFriendlyEncoder;
+    });
 
 // Swagger (OpenAPI) dokümanında da enum'lar sayı yerine isimleriyle görünsün (ör. "Museum", "Editor")
-builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+// Hata yanıtları (ProblemDetails) da aynı ayarlarla yazılır
+builder.Services.ConfigureHttpJsonOptions(o =>
+{
+    o.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    o.SerializerOptions.Encoder = turkishFriendlyEncoder;
+});
 
-builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer<DocumentInfoTransformer>();
+    options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
+});
+
+// Hata yönetimi: tüm hatalar tek tip, Türkçe ProblemDetails (application/problem+json) olarak döner
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails(options =>
+{
+    options.CustomizeProblemDetails = context =>
+    {
+        // Hata yakalayıcının kendi başlığını yazdığı durumlar dışında, durum koduna göre Türkçe başlık
+        if (context.Exception is null && context.ProblemDetails.Status is int status
+            && TurkishTitles.TryGetValue(status, out var title))
+        {
+            context.ProblemDetails.Title = title;
+            context.ProblemDetails.Detail ??= TurkishDetails.GetValueOrDefault(status);
+        }
+        context.ProblemDetails.Instance ??= $"{context.HttpContext.Request.Method} {context.HttpContext.Request.Path}";
+    };
+});
 
 // Flutter uygulaması tarayıcıda (web) çalıştırıldığında API'ye erişebilsin
 builder.Services.AddCors(options =>
@@ -102,6 +137,11 @@ if (app.Environment.IsDevelopment())
 
 await DbSeeder.SeedAsync(app.Services);
 
+// Yakalanmayan hataları GlobalExceptionHandler'a gönderir;
+// gövdesi boş 401/403/404/405 yanıtlarını da ProblemDetails'e çevirir
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -109,3 +149,27 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+// Durum koduna göre Türkçe hata başlıkları ve açıklamaları
+internal partial class Program
+{
+    private static readonly Dictionary<int, string> TurkishTitles = new()
+    {
+        [StatusCodes.Status400BadRequest] = "Gönderilen bilgilerde hata var.",
+        [StatusCodes.Status401Unauthorized] = "Oturum açmanız gerekiyor.",
+        [StatusCodes.Status403Forbidden] = "Bu işlem için yetkiniz yok.",
+        [StatusCodes.Status404NotFound] = "Aranan kayıt ya da adres bulunamadı.",
+        [StatusCodes.Status405MethodNotAllowed] = "Bu adres bu HTTP yöntemini desteklemiyor.",
+        [StatusCodes.Status409Conflict] = "İstek mevcut verilerle çakışıyor.",
+        [StatusCodes.Status415UnsupportedMediaType] = "İstek gövdesi JSON olmalıdır.",
+        [StatusCodes.Status500InternalServerError] = "Beklenmeyen bir hata oluştu."
+    };
+
+    private static readonly Dictionary<int, string> TurkishDetails = new()
+    {
+        [StatusCodes.Status400BadRequest] = "Ayrıntılar 'errors' alanında alan alan listelenmiştir.",
+        [StatusCodes.Status401Unauthorized] = "Token eksik, süresi dolmuş ya da hesap askıya alınmış. POST /api/Auth/login ile yeniden giriş yapın.",
+        [StatusCodes.Status403Forbidden] = "Bu işlem için gezideki rolünüz ya da site rolünüz yeterli değil.",
+        [StatusCodes.Status405MethodNotAllowed] = "Swagger'da bu adres için hangi yöntemlerin tanımlı olduğuna bakın."
+    };
+}
