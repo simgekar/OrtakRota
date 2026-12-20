@@ -155,6 +155,18 @@
                     </a>
                 </div>
             </div>
+
+            <div class="card shadow-sm border-0 mt-3">
+                <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <h2 class="h6 fw-bold mb-1"><i class="bi bi-bag-check me-1"></i>Yanımıza Alınacaklar</h2>
+                        <p class="text-muted small mb-0">Ortak kontrol listesi: kim neyi hazırladı, ne eksik, herkes anında görsün.</p>
+                    </div>
+                    <a asp-controller="Checklist" asp-action="Index" asp-route-tripId="@Model.Id" class="btn btn-ortak btn-sm">
+                        Listeyi Aç
+                    </a>
+                </div>
+            </div>
         </div>
     </div>
 </div>

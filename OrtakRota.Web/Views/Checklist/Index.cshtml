@@ -1,0 +1,154 @@
+@model ChecklistPageViewModel
+@{
+    ViewData["Title"] = "Yanımıza Alınacaklar";
+    var culture = new System.Globalization.CultureInfo("tr-TR");
+}
+
+@section Styles {
+    <style>
+        .check-item {
+            transition: background-color 0.4s ease;
+        }
+
+        .check-item.flash {
+            background-color: rgba(244, 162, 97, 0.25);
+        }
+
+        .check-item .form-check-input {
+            width: 1.35rem;
+            height: 1.35rem;
+            cursor: pointer;
+        }
+
+        .check-item .form-check-input:checked {
+            background-color: var(--ortak-primary);
+            border-color: var(--ortak-primary);
+        }
+
+        .check-item.is-done .item-text {
+            text-decoration: line-through;
+            color: var(--bs-secondary-color);
+        }
+
+        .item-text[contenteditable="true"] {
+            outline: 1px dashed var(--bs-border-color);
+            border-radius: 0.25rem;
+            padding: 0 0.25rem;
+        }
+
+        .list-readonly .form-check-input {
+            cursor: default;
+        }
+
+        .suggestion-chip {
+            border-radius: 2rem;
+        }
+
+        .checklist-progress {
+            height: 0.6rem;
+        }
+
+        .live-toasts {
+            position: fixed;
+            right: 1rem;
+            bottom: 1rem;
+            z-index: 1080;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            max-width: 320px;
+        }
+    </style>
+}
+
+<div class="container py-4 @(Model.CanEdit ? "" : "list-readonly")" id="checklistApp" style="max-width: 820px;"
+     data-trip-id="@Model.TripId"
+     data-can-edit="@(Model.CanEdit ? "true" : "false")"
+     data-user-id="@Model.CurrentUserId">
+
+    <a asp-controller="Trips" asp-action="Details" asp-route-id="@Model.TripId" class="small text-decoration-none">
+        <i class="bi bi-arrow-left"></i> @Model.TripName
+    </a>
+    <div class="mt-2 mb-3">
+        <h1 class="h3 fw-bold mb-0">
+            Yanımıza Alınacaklar
+            <span id="liveStatus" class="badge bg-secondary align-middle fs-6 fw-normal ms-1" title="Anlık güncelleme bağlantısı">
+                <i class="bi bi-broadcast me-1"></i><span>Bağlanıyor…</span>
+            </span>
+        </h1>
+        <p class="text-muted mb-0">
+            @Model.StartDate.ToString("d MMMM yyyy", culture) – @Model.EndDate.ToString("d MMMM yyyy", culture)
+            @if (Model.DaysUntilStart is int days)
+            {
+                <span>· yola çıkmaya <strong>@days gün</strong> kaldı</span>
+            }
+        </p>
+    </div>
+
+    <div id="pageError" class="alert alert-danger d-none" role="alert"></div>
+
+    @if (!Model.CanEdit)
+    {
+        <div class="alert alert-secondary small">
+            <i class="bi bi-eye me-1"></i>Bu gezide <strong>İzleyici</strong> rolündesin. Listeyi görebilirsin ama değiştiremezsin.
+        </div>
+    }
+
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-semibold" id="progressText">Yükleniyor…</span>
+                <span class="small text-muted" id="progressPercent"></span>
+            </div>
+            <div class="progress checklist-progress" role="progressbar" aria-label="Hazırlık durumu">
+                <div class="progress-bar bg-success" id="progressBar" style="width: 0%"></div>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.CanEdit)
+    {
+        <div class="card border-0 shadow-sm mb-3">
+            <div class="card-body">
+                <form id="addForm" class="d-flex gap-2" autocomplete="off">
+                    <input type="text" class="form-control" id="newItemText" maxlength="150"
+                           placeholder="Ne götürmemiz lazım? (örn. Pasaport)" aria-label="Yeni madde" />
+                    <button type="submit" class="btn btn-ortak text-nowrap"><i class="bi bi-plus-lg me-1"></i>Ekle</button>
+                </form>
+                <div id="addError" class="small text-danger mt-1 d-none"></div>
+                <div id="suggestions" class="d-flex flex-wrap gap-1 mt-2"></div>
+            </div>
+        </div>
+    }
+
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+            <h2 class="h6 fw-bold mb-2"><i class="bi bi-bag me-1"></i>Alınacaklar <span class="text-muted fw-normal" id="todoCount"></span></h2>
+            <ul id="todoList" class="list-group list-group-flush"></ul>
+            <p id="todoEmpty" class="small text-muted mb-0 d-none"></p>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="h6 fw-bold mb-0"><i class="bi bi-check2-all me-1"></i>Hazır olanlar <span class="text-muted fw-normal" id="doneCount"></span></h2>
+                @if (Model.CanEdit)
+                {
+                    <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="clearDoneBtn">
+                        <i class="bi bi-trash me-1"></i>Hazır olanları temizle
+                    </button>
+                }
+            </div>
+            <ul id="doneList" class="list-group list-group-flush"></ul>
+            <p id="doneEmpty" class="small text-muted mb-0 d-none">Henüz işaretlenen madde yok.</p>
+        </div>
+    </div>
+</div>
+
+<div id="liveToasts" class="live-toasts" aria-live="polite"></div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
+    <script src="~/js/checklist.js" asp-append-version="true"></script>
+}

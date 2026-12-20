@@ -25,6 +25,8 @@ Depoda iki dersin dönem projesi birlikte bulunur:
 - Leaflet + OpenStreetMap harita, Nominatim mekan arama
 - ASP.NET Core SignalR (WebSocket) ile anlık güncelleme
 - SortableJS ile sürükle-bırak günlük plan
+- Hesap makinesi tuş takımı ve kuruş hassasiyetinde harcama bölüşümü (saf JavaScript ve C#)
+- xUnit ile birim testleri
 
 ## Proje yapısı
 
@@ -34,6 +36,8 @@ OrtakRota/
 ├── api/
 │   └── OrtakRota.Api/   Flutter uygulamasının kullandığı Web API (Swagger ile test edilir)
 ├── mobile/              Flutter (Dart) mobil uygulama
+├── tests/
+│   └── OrtakRota.Web.Tests/  xUnit birim testleri (harcama bölüşümü ve hesaplaşma)
 └── OrtakRota.Web/
     ├── Controllers/     MVC controller'ları
     ├── Data/            AppDbContext (EF Core)
@@ -203,7 +207,60 @@ Gezinin detay sayfasındaki **Planı Aç** butonu (`/Trips/{id}/Plan`) gezinin h
 | PUT | `/api/itinerary/{id}` | Kurucu / Düzenleyici | Saat ve not: `{ "startTime": "14:30", "note": "Bilet al" }` |
 | DELETE | `/api/itinerary/{id}` | Kurucu / Düzenleyici | Kartı plandan çıkarır (mekan fikir havuzunda kalır) |
 
-### 11. Yönetim paneli
+### 11. Bütçe ve harcama bölüşümü
+
+Gezinin detay sayfasındaki **Bütçeyi Aç** butonu (`/Trips/{id}/Butce`) gezinin ortak harcamalarını açar. Üstte toplam harcama, kişi başı ortalama ve giriş yapan kullanıcının alacaklı mı borçlu mu olduğu görünür.
+
+- **Harcama Ekle:** tutar, sayfadaki **hesap makinesi tuş takımıyla** girilir (klavyeden de yazılabilir). `3×250` ya da `420+185,50` gibi işlemler doğrudan yazılabilir; işlem `eval` kullanılmadan, çarpma ve bölme önce yapılacak şekilde hesaplanır.
+- **Bölüşüm:** *Eşit böl* seçilirse tutar işaretlenen kişiler arasında kuruşuna kadar bölünür (100 ₺ / 3 = 33,34 + 33,33 + 33,33). *Kişi kişi* seçilirse herkesin payı ayrı girilir; form, dağıtılmayan ya da fazla girilen tutarı anında gösterir.
+- **Kim ne ödedi?** tablosunda her üyenin ödediği, kendisine düşen pay ve bakiyesi (yeşil: alacaklı, kırmızı: borçlu) görünür.
+- **Hesaplaşma:** herkesin hesabını kapatmak için gereken ödemeler (algoritma için bkz. *13. Birim testleri*).
+
+Harcamayı Kurucu ve Düzenleyici ekler. Düzenleyici yalnızca kendi ödediği harcamayı, Kurucu ise tüm harcamaları düzenleyip silebilir. Değişiklikler SignalR ile aynı gezideki diğer üyelere anında yansır.
+
+| Metot | Uç nokta | Yetki | Açıklama |
+|---|---|---|---|
+| GET | `/api/trips/{tripId}/expenses` | Gezi üyesi | Harcamalar, kişilere düşen paylarıyla (en yeni tarih en üstte) |
+| GET | `/api/expenses/{id}` | Gezi üyesi | Harcama detayı |
+| POST | `/api/trips/{tripId}/expenses` | Kurucu / Düzenleyici | Eşit bölüşüm: `{ "description": "Akşam yemeği", "amount": 900, "date": "2026-12-06", "splitMode": "equal", "participantIds": ["…", "…"] }` · Kişi kişi: `"splitMode": "custom", "shares": [ { "userId": "…", "amount": 600 } ]` |
+| PUT | `/api/expenses/{id}` | Ödeyen Düzenleyici / Kurucu | Harcamayı ve paylarını günceller |
+| DELETE | `/api/expenses/{id}` | Ödeyen Düzenleyici / Kurucu | Harcamayı siler |
+| GET | `/api/trips/{tripId}/expenses/summary` | Gezi üyesi | Toplam; kişi başı ödenen, düşen pay ve bakiye; hesaplaşma listesi |
+
+### 12. Yanımıza Alınacaklar
+
+Gezinin detay sayfasındaki **Listeyi Aç** butonu (`/Trips/{id}/Liste`) gezinin ortak kontrol listesini açar. Üstteki ilerleme çubuğu kaç maddenin hazır olduğunu gösterir.
+
+- Madde, üstteki kutuya yazılarak ya da **öneriler** (Pasaport / kimlik, Şarj aleti, Powerbank…) tıklanarak eklenir. Aynı madde (büyük/küçük harf farkı gözetmeden) ikinci kez eklenemez.
+- Kutucuk işaretlenince madde **Hazır olanlar** bölümüne geçer ve altında kimin hazırladığı yazar.
+- Madde metnine **çift tıklayınca** yerinde düzenlenir (Enter kaydeder, Esc vazgeçer). **Hazır olanları temizle** tamamlanan maddeleri topluca kaldırır.
+- Bir üyenin yaptığı her değişiklik SignalR ile diğer üyelerin ekranına anında yansır; değişen madde kısa süre renkli vurgulanır ve sağ altta bildirim çıkar.
+
+Listeyi gezinin tüm üyeleri görür; ekleme, işaretleme, düzenleme ve silme Kurucu ve Düzenleyiciye açıktır.
+
+| Metot | Uç nokta | Yetki | Açıklama |
+|---|---|---|---|
+| GET | `/api/trips/{tripId}/checklist` | Gezi üyesi | Liste: toplam ve hazır madde sayısı, maddeler (önce yapılmamışlar) |
+| POST | `/api/trips/{tripId}/checklist` | Kurucu / Düzenleyici | Madde ekler: `{ "text": "Pasaport" }` |
+| PUT | `/api/checklist/{id}` | Kurucu / Düzenleyici | Madde metnini günceller |
+| PUT | `/api/checklist/{id}/done` | Kurucu / Düzenleyici | İşaretler ya da işareti kaldırır: `{ "isDone": true }` (işaretleyen kişi kaydedilir) |
+| DELETE | `/api/checklist/{id}` | Kurucu / Düzenleyici | Maddeyi siler |
+| DELETE | `/api/trips/{tripId}/checklist/done` | Kurucu / Düzenleyici | Hazır olan maddeleri topluca siler |
+
+### 13. Birim testleri (xUnit)
+
+Hesaplaşma algoritması `OrtakRota.Web/Services/ExpenseCalculator.cs` içindedir ve veritabanından bağımsızdır:
+
+1. Borcu bir alacaklının alacağına **birebir eşit** olan kişi doğrudan ona öder (tek ödemeyle iki kişinin hesabı kapanır).
+2. Kalanlarda her adımda **en çok borçlu olan, en çok alacaklı olana** öder. Her ödeme en az bir kişinin hesabını sıfırladığı için *n* kişide en fazla *n − 1* ödeme yapılır.
+
+Testler `tests/OrtakRota.Web.Tests` projesindedir: eşit bölüşümde kuruşların dağıtılması, payların toplamının tutara eşitliği, iki kişilik ve kuruşluk hesaplaşma, birebir eşleşmelerin ödeme sayısını azaltması, aynı bakiyelerin hep aynı sonucu vermesi, toplamı sıfır olmayan bakiyelerde hata ve 500 rastgele senaryoda herkesin hesabının kapanması. Depo kökünde çalıştırmak için:
+
+```bash
+dotnet test tests/OrtakRota.Web.Tests
+```
+
+### 14. Yönetim paneli
 
 `Admin` rolündeki kullanıcılar menüde **Yönetim** bağlantısını görür (`/Admin`). Diğer kullanıcılar bu sayfalara girmeye çalışırsa "Erişim engellendi" sayfasına yönlendirilir.
 
@@ -224,6 +281,8 @@ Yönetici kendi hesabını kilitleyemez ve kendi yönetici yetkisini kaldıramaz
 | 4 | Simge Karsavuranoğlu | Yönetim paneli (kullanıcılar, rol atama, hesap kilitleme, gezi ve mekan yönetimi); mekanlar için +1 / –1 oylama, kullanıcı başına tek oy, puana göre sıralama |
 | 5 | Rana Berkdemir | SignalR ile anlık güncelleme: TripHub ve gezi başına grup, mekan ve oy değişikliklerinin yayınlanması; istemcide canlı güncelleme, bağlantı durumu göstergesi, yeniden bağlanma ve bildirimler |
 | 6 | Rana Berkdemir | Günlük plan: gün kartları, fikir havuzundan sürükle-bırak (SortableJS), gün içinde sıralama ve günler arası taşıma, saat ve not, günün rotası haritada; günlük plan Web API'si ve değişikliklerin SignalR ile yayınlanması |
+| 7 | Rana Berkdemir | Bütçe: harcama ekleme ve düzenleme, hesap makinesi tuş takımıyla tutar girişi, eşit ya da kişi kişi bölüşüm, kişi başı bakiye ve hesaplaşma listesi; bütçe Web API'si ve değişikliklerin SignalR ile yayınlanması |
+| 8 | Rana Berkdemir | Ortak "Yanımıza Alınacaklar" listesi: ekleme, hazır önerileri, anlık işaretleme (kimin hazırladığıyla), yerinde düzenleme, hazır olanları temizleme, ilerleme çubuğu; liste Web API'si ve SignalR ile yayınlanması · Hesaplaşma algoritmasının iyileştirilmesi (birebir eşleşmeler önce) ve xUnit birim testleri |
 
 ---
 
