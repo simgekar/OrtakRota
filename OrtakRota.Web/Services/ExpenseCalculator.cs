@@ -27,37 +27,73 @@ public static class ExpenseCalculator
     }
 
     // Bakiyelerden "kim kime ne kadar ödemeli" listesini çıkarır.
-    // En çok borçlu olan, en çok alacaklı olana öder; böylece ödeme sayısı az olur.
+    // 1) Borcu bir alacaklının alacağına birebir eşit olan kişi doğrudan ona öder (tek ödemeyle iki kişi kapanır).
+    // 2) Kalanlarda her adımda en çok borçlu olan, en çok alacaklı olana öder.
+    //    Her ödeme en az bir kişinin hesabını sıfırladığı için n kişide en fazla n-1 ödeme yapılır.
+    // Eşit tutarlarda isim sırasına bakılır; böylece aynı bakiyeler hep aynı sonucu verir.
     public static List<SettlementDto> Settle(IEnumerable<MemberBalanceDto> balances)
     {
-        var debtors = balances.Where(b => b.Balance < 0)
-            .Select(b => (b.UserId, b.FullName, Amount: -b.Balance))
-            .OrderByDescending(b => b.Amount)
+        var list = balances.Where(b => b.Balance != 0).ToList();
+        if (list.Sum(b => b.Balance) != 0)
+            throw new ArgumentException("Bakiyelerin toplamı sıfır olmalıdır.", nameof(balances));
+
+        var debtors = list.Where(b => b.Balance < 0)
+            .Select(b => new Party(b.UserId, b.FullName, -b.Balance))
+            .OrderByDescending(p => p.Amount).ThenBy(p => p.Name, StringComparer.Ordinal)
             .ToList();
-        var creditors = balances.Where(b => b.Balance > 0)
-            .Select(b => (b.UserId, b.FullName, Amount: b.Balance))
-            .OrderByDescending(b => b.Amount)
+        var creditors = list.Where(b => b.Balance > 0)
+            .Select(b => new Party(b.UserId, b.FullName, b.Balance))
+            .OrderByDescending(p => p.Amount).ThenBy(p => p.Name, StringComparer.Ordinal)
             .ToList();
 
         var settlements = new List<SettlementDto>();
-        int d = 0, c = 0;
-        while (d < debtors.Count && c < creditors.Count)
-        {
-            var pay = Math.Min(debtors[d].Amount, creditors[c].Amount);
-            settlements.Add(new SettlementDto
-            {
-                FromUserId = debtors[d].UserId,
-                FromName = debtors[d].FullName,
-                ToUserId = creditors[c].UserId,
-                ToName = creditors[c].FullName,
-                Amount = pay
-            });
 
-            debtors[d] = debtors[d] with { Amount = debtors[d].Amount - pay };
-            creditors[c] = creditors[c] with { Amount = creditors[c].Amount - pay };
-            if (debtors[d].Amount == 0) d++;
-            if (creditors[c].Amount == 0) c++;
+        // 1) Birebir eşleşmeler
+        foreach (var debtor in debtors)
+        {
+            var match = creditors.FirstOrDefault(c => c.Amount > 0 && c.Amount == debtor.Amount);
+            if (match is null)
+                continue;
+            settlements.Add(Pay(debtor, match, debtor.Amount));
         }
+
+        // 2) Kalanlar: en büyük borçlu en büyük alacaklıya öder
+        while (true)
+        {
+            var debtor = Largest(debtors);
+            var creditor = Largest(creditors);
+            if (debtor is null || creditor is null)
+                break;
+            settlements.Add(Pay(debtor, creditor, Math.Min(debtor.Amount, creditor.Amount)));
+        }
+
         return settlements;
+    }
+
+    private sealed class Party(string userId, string name, decimal amount)
+    {
+        public string UserId { get; } = userId;
+        public string Name { get; } = name;
+        public decimal Amount { get; set; } = amount;
+    }
+
+    private static Party? Largest(List<Party> parties) =>
+        parties.Where(p => p.Amount > 0)
+            .OrderByDescending(p => p.Amount)
+            .ThenBy(p => p.Name, StringComparer.Ordinal)
+            .FirstOrDefault();
+
+    private static SettlementDto Pay(Party from, Party to, decimal amount)
+    {
+        from.Amount -= amount;
+        to.Amount -= amount;
+        return new SettlementDto
+        {
+            FromUserId = from.UserId,
+            FromName = from.Name,
+            ToUserId = to.UserId,
+            ToName = to.Name,
+            Amount = amount
+        };
     }
 }
