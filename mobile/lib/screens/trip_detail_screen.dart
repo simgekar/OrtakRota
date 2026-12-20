@@ -7,6 +7,8 @@ import 'package:provider/provider.dart';
 import '../models/trip.dart';
 import '../services/trip_service.dart';
 import '../state/auth_provider.dart';
+import '../utils/responsive.dart';
+import '../widgets/state_views.dart';
 
 class TripDetailScreen extends StatefulWidget {
   const TripDetailScreen({super.key, required this.tripId});
@@ -178,16 +180,10 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
           ),
           body: () {
             if (snapshot.connectionState == ConnectionState.waiting && trip == null) {
-              return const Center(child: CircularProgressIndicator());
+              return const LoadingView(message: 'Gezi yükleniyor...');
             }
             if (snapshot.hasError) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(TripService.errorMessage(snapshot.error!),
-                      textAlign: TextAlign.center),
-                ),
-              );
+              return ErrorView(error: snapshot.error!, onRetry: _reload);
             }
             final loaded = trip!;
             return _TripDetailBody(
@@ -256,7 +252,9 @@ class _TripDetailBody extends StatelessWidget {
       onRefresh: onRefresh,
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 700),
+          // Tablet ve geniş ekranda içerik ortada, okunabilir genişlikte kalır
+          constraints: BoxConstraints(
+              maxWidth: Responsive.of(context) == ScreenSize.expanded ? 840 : 700),
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [

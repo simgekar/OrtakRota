@@ -5,6 +5,7 @@ import 'screens/admin_screen.dart';
 import 'screens/admin_user_screen.dart';
 import 'screens/checklist_screen.dart';
 import 'screens/expense_form_screen.dart';
+import 'screens/profile_screen.dart';
 import 'screens/expenses_screen.dart';
 import 'screens/itinerary_screen.dart';
 import 'screens/join_trip_screen.dart';
@@ -52,6 +53,10 @@ GoRouter createRouter(AuthProvider auth) {
       GoRoute(
         path: '/register',
         builder: (context, state) => const RegisterScreen(),
+      ),
+      GoRoute(
+        path: '/profile',
+        builder: (context, state) => const ProfileScreen(),
       ),
       // Yönetim paneli (yalnızca Admin)
       GoRoute(

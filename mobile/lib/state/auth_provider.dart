@@ -34,6 +34,19 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Profilde ad değişince ekranlardaki kullanıcı adı da güncellensin
+  void updateFullName(String fullName) {
+    final current = user;
+    if (current == null) return;
+    user = AppUser(
+      id: current.id,
+      fullName: fullName,
+      email: current.email,
+      roles: current.roles,
+    );
+    notifyListeners();
+  }
+
   Future<void> logout() async {
     await _authService.logout();
     user = null;

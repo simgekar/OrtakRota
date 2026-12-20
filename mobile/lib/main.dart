@@ -7,6 +7,7 @@ import 'services/admin_service.dart';
 import 'services/api_client.dart';
 import 'services/auth_service.dart';
 import 'services/checklist_service.dart';
+import 'services/profile_service.dart';
 import 'services/expense_service.dart';
 import 'services/itinerary_service.dart';
 import 'services/place_service.dart';
@@ -26,6 +27,7 @@ void main() {
   final expenseService = ExpenseService(apiClient.dio);
   final checklistService = ChecklistService(apiClient.dio);
   final adminService = AdminService(apiClient.dio);
+  final profileService = ProfileService(apiClient.dio);
 
   // Token süresi dolarsa (API 401 dönerse) kullanıcı otomatik çıkış yapar
   apiClient.onUnauthorized = authProvider.logout;
@@ -43,6 +45,7 @@ void main() {
         Provider.value(value: expenseService),
         Provider.value(value: checklistService),
         Provider.value(value: adminService),
+        Provider.value(value: profileService),
       ],
       child: OrtakRotaApp(router: createRouter(authProvider)),
     ),

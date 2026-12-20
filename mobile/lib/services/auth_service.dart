@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 
-import '../config/api_config.dart';
 import '../models/app_user.dart';
+import '../utils/api_error.dart';
 import 'api_client.dart';
 import 'token_storage.dart';
 
@@ -50,30 +50,13 @@ class AuthService {
   }
 
   /// API'den gelen hatayı kullanıcıya gösterilecek Türkçe mesaja çevirir.
+  /// Giriş ekranında 401, "e-posta veya şifre hatalı" anlamına gelir.
   static String errorMessage(Object error) {
-    if (error is DioException) {
+    if (error is DioException && error.response?.statusCode == 401) {
       final data = error.response?.data;
-      final status = error.response?.statusCode;
-
-      if (status == 401) {
-        if (data is Map && data['message'] is String) return data['message'] as String;
-        return 'E-posta veya şifre hatalı.';
-      }
-      if (status == 400 && data is Map && data['errors'] is Map) {
-        // ASP.NET Core doğrulama hataları: { "errors": { "Email": ["..."], ... } }
-        final messages = (data['errors'] as Map)
-            .values
-            .expand((value) => value is List ? value : [value])
-            .map((value) => value.toString())
-            .toSet();
-        return messages.join('\n');
-      }
-      if (error.type == DioExceptionType.connectionError ||
-          error.type == DioExceptionType.connectionTimeout) {
-        return 'Sunucuya bağlanılamadı.\nWeb API çalışıyor mu? (${ApiConfig.baseUrl})';
-      }
-      return 'Sunucu hatası: ${status ?? error.message}';
+      if (data is Map && data['message'] is String) return data['message'] as String;
+      return 'E-posta veya şifre hatalı.';
     }
-    return 'Beklenmeyen bir hata oluştu.';
+    return ApiError.from(error).message;
   }
 }

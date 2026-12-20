@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 import '../models/trip.dart';
 import '../services/trip_service.dart';
 import '../state/auth_provider.dart';
+import '../utils/responsive.dart';
+import '../widgets/state_views.dart';
 
 class TripsScreen extends StatefulWidget {
   const TripsScreen({super.key});
@@ -90,6 +92,11 @@ class _TripsScreenState extends State<TripsScreen> {
             onPressed: _refresh,
           ),
           IconButton(
+            tooltip: 'Profilim',
+            icon: const Icon(Icons.account_circle_outlined),
+            onPressed: () => context.push('/profile'),
+          ),
+          IconButton(
             tooltip: 'Çıkış',
             icon: const Icon(Icons.logout),
             // Çıkış yapılınca router kullanıcıyı giriş ekranına yönlendirir
@@ -106,47 +113,73 @@ class _TripsScreenState extends State<TripsScreen> {
         future: _tripsFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const LoadingView(message: 'Gezilerin yükleniyor...');
           }
           if (snapshot.hasError) {
-            return _ErrorView(
-              message: TripService.errorMessage(snapshot.error!),
-              onRetry: _refresh,
-            );
+            return ErrorView(error: snapshot.error!, onRetry: _refresh);
           }
 
           final trips = snapshot.data!;
           if (trips.isEmpty) {
             return RefreshIndicator(
               onRefresh: _refresh,
-              child: ListView(
-                children: const [
-                  SizedBox(height: 120),
-                  Icon(Icons.luggage_outlined, size: 64),
-                  SizedBox(height: 12),
-                  Text('Henüz bir gezin yok.', textAlign: TextAlign.center),
-                  SizedBox(height: 4),
-                  Text('"Yeni Gezi" ile oluştur ya da davet koduyla katıl.',
-                      textAlign: TextAlign.center),
-                ],
+              child: LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: SizedBox(
+                    height: constraints.maxHeight,
+                    child: EmptyView(
+                      icon: Icons.luggage_outlined,
+                      title: 'Henüz bir gezin yok.',
+                      message: '"Yeni Gezi" ile oluştur ya da davet koduyla katıl.',
+                      action: OutlinedButton.icon(
+                        onPressed: _joinTrip,
+                        icon: const Icon(Icons.group_add_outlined),
+                        label: const Text('Davet koduyla katıl'),
+                      ),
+                    ),
+                  ),
+                ),
               ),
             );
           }
 
+          // Telefonda tek sütun liste, tablette 2, geniş ekranda 3 sütunlu ızgara
           return RefreshIndicator(
             onRefresh: _refresh,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 700),
-                child: ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
-                  itemCount: trips.length,
-                  itemBuilder: (context, index) => _TripCard(
-                    trip: trips[index],
-                    onTap: () => _openTrip(trips[index].id),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final columns = Responsive.columnsFor(constraints.maxWidth);
+                if (columns == 1) {
+                  return ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
+                    itemCount: trips.length,
+                    itemBuilder: (context, index) => _TripCard(
+                      trip: trips[index],
+                      onTap: () => _openTrip(trips[index].id),
+                    ),
+                  );
+                }
+                return Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1200),
+                    child: GridView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: columns,
+                        mainAxisExtent: 170,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 0,
+                      ),
+                      itemCount: trips.length,
+                      itemBuilder: (context, index) => _TripCard(
+                        trip: trips[index],
+                        onTap: () => _openTrip(trips[index].id),
+                      ),
+                    ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
           );
         },
@@ -177,6 +210,8 @@ class _TripCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(trip.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleLarge
                       ?.copyWith(fontWeight: FontWeight.w600)),
               const SizedBox(height: 6),
@@ -215,36 +250,6 @@ class _TripCard extends StatelessWidget {
               ],
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.cloud_off_outlined, size: 64),
-            const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh),
-              label: const Text('Tekrar dene'),
-            ),
-          ],
         ),
       ),
     );

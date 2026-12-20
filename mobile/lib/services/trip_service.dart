@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 
-import '../config/api_config.dart';
 import '../models/trip.dart';
+import '../utils/api_error.dart';
 
 class TripService {
   /// Dio, ApiClient'tan gelir; böylece token her isteğe otomatik eklenir.
@@ -60,38 +60,6 @@ class TripService {
   }
 
   /// Hata nesnesini kullanıcıya gösterilecek Türkçe bir mesaja çevirir.
-  static String errorMessage(Object error) {
-    if (error is DioException) {
-      final data = error.response?.data;
-
-      // API'nin kendi mesajı varsa onu göster ({ "message": "..." })
-      if (data is Map && data['message'] is String) {
-        return data['message'] as String;
-      }
-      // Doğrulama hataları ({ "errors": { "Name": ["..."] } })
-      if (data is Map && data['errors'] is Map) {
-        return (data['errors'] as Map)
-            .values
-            .expand((value) => value is List ? value : [value])
-            .map((value) => value.toString())
-            .toSet()
-            .join('\n');
-      }
-
-      switch (error.response?.statusCode) {
-        case 401:
-          return 'Oturumun sona erdi, lütfen tekrar giriş yap.';
-        case 403:
-          return 'Bu işlem için yetkin yok.';
-        case 404:
-          return 'Gezi bulunamadı.';
-      }
-      if (error.type == DioExceptionType.connectionError ||
-          error.type == DioExceptionType.connectionTimeout) {
-        return 'Sunucuya bağlanılamadı.\nWeb API çalışıyor mu? (${ApiConfig.baseUrl})';
-      }
-      return 'Sunucu hatası: ${error.response?.statusCode ?? error.message}';
-    }
-    return 'Beklenmeyen bir hata oluştu.';
-  }
+  /// (Ayrıntılar: utils/api_error.dart — ProblemDetails, bağlantı ve zaman aşımı hataları)
+  static String errorMessage(Object error) => ApiError.from(error).message;
 }

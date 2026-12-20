@@ -8,6 +8,7 @@ import '../models/trip.dart';
 import '../services/expense_service.dart';
 import '../services/trip_service.dart';
 import '../state/auth_provider.dart';
+import '../widgets/state_views.dart';
 
 /// Tutarları "1.500,00 ₺" biçiminde gösterir
 final _money = NumberFormat.currency(locale: 'tr_TR', symbol: '₺', decimalDigits: 2);
@@ -141,26 +142,17 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                 : null,
             body: () {
               if (snapshot.connectionState == ConnectionState.waiting && data == null) {
-                return const Center(child: CircularProgressIndicator());
+                return const LoadingView(message: 'Harcamalar yükleniyor...');
               }
               if (snapshot.hasError) {
-                return Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(TripService.errorMessage(snapshot.error!),
-                            textAlign: TextAlign.center),
-                        const SizedBox(height: 12),
-                        OutlinedButton(onPressed: _reload, child: const Text('Tekrar dene')),
-                      ],
-                    ),
-                  ),
-                );
+                return ErrorView(error: snapshot.error!, onRetry: _reload);
               }
               final loaded = data!;
-              return TabBarView(
+              // Tablet ve geniş ekranda liste ortada, okunabilir genişlikte kalır
+              return Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 800),
+                  child: TabBarView(
                 children: [
                   _ExpenseList(
                     expenses: loaded.expenses,
@@ -177,6 +169,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                     onRefresh: _reload,
                   ),
                 ],
+                  ),
+                ),
               );
             }(),
           );
