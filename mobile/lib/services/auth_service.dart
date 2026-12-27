@@ -36,9 +36,14 @@ class AuthService {
     try {
       final response = await _client.dio.get<Map<String, dynamic>>('/api/auth/me');
       return AppUser.fromJson(response.data!);
-    } on DioException {
-      await _storage.deleteToken();
-      return null;
+    } on DioException catch (error) {
+      // Yalnızca token geçersizse (401) oturum silinir. Sunucuya ulaşılamıyorsa
+      // token saklanır ve hata yukarı iletilir; açılış ekranı "Tekrar dene" sunar.
+      if (error.response?.statusCode == 401) {
+        await _storage.deleteToken();
+        return null;
+      }
+      rethrow;
     }
   }
 

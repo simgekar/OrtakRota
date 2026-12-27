@@ -447,29 +447,68 @@ Betik gerçek bir senaryoyu baştan sona çalıştırır (kayıt → gezi → da
 
 ### Gerekenler
 
-- Flutter 3.35 veya üzeri (kontrol: `flutter --version`, `flutter doctor`)
-- Android Studio + Android emülatörü (ya da USB hata ayıklaması açık bir Android cihaz)
+- **Flutter kararlı sürüm, Dart 3.13 veya üzeri** (`pubspec.yaml` → `sdk: ^3.13.5`). Kontrol: `flutter --version` ve `flutter doctor`
+- Şunlardan biri:
+  - Android Studio ile kurulmuş bir **Android emülatörü**,
+  - **USB hata ayıklaması** açık bir Android telefon,
+  - macOS'ta Xcode ile **iOS Simulator**,
+  - ya da yalnızca **Google Chrome** (web olarak, telefon görünümünde).
+- Web API'nin çalışıyor olması (yukarıdaki *Web API'yi çalıştırma* bölümü)
 
 ### Adımlar
 
 ```bash
 cd mobile
 flutter pub get
-flutter run
+flutter devices        # bağlı cihazları ve emülatörleri listeler
+flutter run            # tek cihaz varsa doğrudan onu açar; birden çok cihazda -d <cihaz> verin
 ```
 
 ### API adresinin ayarlanması
 
-Varsayılan adres `http://10.0.2.2:5180` olarak `lib/config/api_config.dart` dosyasında tanımlıdır. Android emülatörü bilgisayardaki `localhost`'a `10.0.2.2` adresiyle ulaşır.
+Uygulama API'ye `lib/config/api_config.dart` içindeki adresle bağlanır. Varsayılan `http://10.0.2.2:5180`'dir; çalıştırırken `--dart-define=API_URL=...` ile değiştirilir:
 
-Gerçek bir cihazda çalıştırırken bilgisayarın yerel IP adresini verin (API'yi de bu adresi dinleyecek şekilde başlatın):
+| Nerede çalışıyor | Komut | Not |
+|---|---|---|
+| Android emülatörü | `flutter run` | Emülatör bilgisayardaki `localhost`'a `10.0.2.2` ile ulaşır; ek ayar gerekmez |
+| Android telefon (USB kablo) | `adb reverse tcp:5180 tcp:5180` ve ardından `flutter run --dart-define=API_URL=http://localhost:5180` | Telefondaki `localhost:5180` bilgisayara yönlenir; kablo çıkarsa `adb reverse` yeniden çalıştırılır |
+| Android telefon (Wi-Fi) | API: `dotnet run --launch-profile lan` · Mobil: `flutter run --dart-define=API_URL=http://192.168.1.20:5180` | `192.168.1.20` yerine bilgisayarın yerel IP'si; aynı ağda olunmalı |
+| iOS Simulator (macOS) | `flutter run -d ios --dart-define=API_URL=http://localhost:5180` | Simulator bilgisayarın `localhost`'unu kullanır |
+| Chrome (web) | `flutter run -d chrome --web-port 8090 --dart-define=API_URL=http://localhost:5180` | Telefon görünümü için Chrome'da Cmd/Ctrl + Shift + I, ardından Cmd/Ctrl + Shift + M |
+
+### Testler
 
 ```bash
-# API tarafı
-dotnet run --urls http://0.0.0.0:5180
-# Mobil taraf
-flutter run --dart-define=API_URL=http://192.168.1.20:5180
+cd mobile
+flutter test
 ```
+
+`test/widget_test.dart` form doğrulamalarını (giriş, kayıt, gezi formu) ve JSON modellerini; `test/unit_test.dart` API hata mesajlarının çevrilmesini (bağlantı yok, zaman aşımı, 400/401/403/404/500, ProblemDetails), ekran boyutuna göre düzeni, harcama ve liste doğrulamalarını ve istek JSON'larını test eder. Testler API'ye bağlanmadan çalışır.
+
+### Uygulamadaki ekranlar
+
+| Ekran | Nereden açılır | Kim kullanır |
+|---|---|---|
+| Giriş / Kayıt | Açılış | Herkes |
+| Gezilerim | Girişten sonra | Herkes (telefonda tek sütun, tablette 2-3 sütun) |
+| Gezi Detayı | Gezi kartı | Gezinin üyeleri |
+| Fikir Havuzu (harita + oy) | Gezi Detayı | Üyeler; ekleme Kurucu / Düzenleyici |
+| Günlük Plan | Gezi Detayı | Üyeler; düzenleme Kurucu / Düzenleyici |
+| Harcamalar ve Borç Özeti | Gezi Detayı | Üyeler; ekleme Kurucu / Düzenleyici |
+| Yanımıza Alınacaklar | Gezi Detayı | Üyeler; değiştirme Kurucu / Düzenleyici |
+| Profilim | Gezilerim, sağ üstteki kişi simgesi | Herkes |
+| Yönetim Paneli | Gezilerim, sağ üstteki kalkan simgesi | Yalnızca Admin |
+
+### Mobilde sık karşılaşılan sorunlar
+
+| Belirti | Sebep ve çözüm |
+|---|---|
+| "Sunucuya ulaşılamadı" | API kapalı ya da adres yanlış: API'nin çalıştığını ve yukarıdaki tablodaki `API_URL`'yi kontrol edin. Açılışta bu ekran çıkarsa oturum silinmez; API açılınca **Tekrar dene** yeterlidir |
+| Telefonda istekler zaman aşımına uğruyor | USB'de `adb reverse tcp:5180 tcp:5180` çalıştırılmamış ya da kablo değişmiş; Wi-Fi'de API `--launch-profile lan` ile başlatılmamış |
+| `adb: device unauthorized` | Telefonda çıkan "USB hata ayıklamaya izin ver" sorusunu onaylayın; çıkmazsa *Geliştirici seçenekleri → USB hata ayıklama yetkilerini iptal et*, kabloyu çıkarıp takın |
+| `Lost connection to device` | Kablo ya da USB portu sorunlu; başka bir kablo deneyin |
+| `This application is not configured to build on the web` | Chrome'da çalıştırırken çıkan bilgilendirmedir, uygulama yine açılır |
+| `The Dart compiler exited unexpectedly` | `flutter run` çalışan terminal Ctrl + C ile kapatılmış; komutu yeniden çalıştırın |
 
 ## Mobil – haftalık ilerleme
 
@@ -483,4 +522,4 @@ flutter run --dart-define=API_URL=http://192.168.1.20:5180
 | 6 | Rana Berkdemir | API: Ortak harcamalar (Expenses, ExpenseShares) — eşit ya da kişi kişi bölüşüm, kuruş hassasiyetinde paylaştırma; borç özeti ve en az sayıda ödemeyle hesaplaşma listesi · Mobil (Simge): Harcamalar ekranı, eşit ya da kişi kişi bölüşümlü harcama ekleme/düzenleme formu, Borç Özeti sekmesinde bakiyeler ve hesaplaşma listesi |
 | 7 | Rana Berkdemir | API: Ortak "Yanımıza Alınacaklar" listesi (ChecklistItems) — ekleme, işaretleme (işaretleyen kişiyle), düzenleme, silme, tamamlananları temizleme; yalnızca Admin'e açık yönetim uç noktaları — özet istatistikler, kullanıcı arama ve detay, rol değiştirme, hesabı askıya alma, roller ve tüm geziler · Mobil (Simge): Yanımıza Alınacaklar ekranı (ilerleme çubuğu, ekleme, işaretleme, düzenleme, kaydırarak silme ve geri alma, tamamlananları temizleme); Yönetim Paneli — özet ve roller, kullanıcı arama, rol değiştirme ve askıya alma, tüm gezileri listeleme ve silme |
 | 8 | Rana Berkdemir | API: Tek tip Türkçe hata yanıtları (ProblemDetails, genel hata yakalayıcı, 401/403/404 gövdeleri), Swagger açıklamaları (XML yorumlarından), profil uç noktaları (bilgiler, ad güncelleme, şifre değiştirme), uçtan uca test betiği (`api/tests/e2e.sh`) · Mobil (Simge): Profil ekranı (özet sayılar, ad düzenleme, şifre değiştirme, çıkış); telefon / tablet / geniş ekran düzenleri (gezi listesi 1-2-3 sütun, profil iki sütun); ortak yükleniyor, hata ve boş liste görünümleri, hata türüne göre simge ve Türkçe ProblemDetails mesajları |
-| 9 | Rana Berkdemir | API: iki bağımlılık güvenlik açığının giderilmesi (Microsoft.OpenApi 2.7.5 — GHSA-v5pm-xwqc-g5wc, Identity 10.0.16 — GHSA-47j5-f64q-w7xc), gerçek cihaz için yerel ağ profili (`--launch-profile lan`), README'de API kurulumunun tamamlanması (macOS/Linux JWT anahtarı, .NET sürüm notu, sık karşılaşılan sorunlar), uçtan uca testle son kontrol |
+| 9 | Rana Berkdemir | API: iki bağımlılık güvenlik açığının giderilmesi (Microsoft.OpenApi 2.7.5 — GHSA-v5pm-xwqc-g5wc, Identity 10.0.16 — GHSA-47j5-f64q-w7xc), gerçek cihaz için yerel ağ profili (`--launch-profile lan`), README'de API kurulumunun tamamlanması (macOS/Linux JWT anahtarı, .NET sürüm notu, sık karşılaşılan sorunlar), uçtan uca testle son kontrol · Mobil (Simge): Açılışta sunucuya ulaşılamazsa oturumun silinmesi hatasının düzeltilmesi (Tekrar dene ekranı), iOS'ta uygulama adının düzeltilmesi, 15 yeni birim testi (hata mesajları, ekran düzeni, harcama ve liste doğrulamaları, JSON modelleri), README'de Flutter kurulumunun tamamlanması (cihaza göre API adresi, testler, ekranlar, sık sorunlar) |

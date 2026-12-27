@@ -13,6 +13,7 @@ import 'screens/login_screen.dart';
 import 'screens/place_form_screen.dart';
 import 'screens/places_screen.dart';
 import 'screens/register_screen.dart';
+import 'screens/splash_screen.dart';
 import 'screens/trip_detail_screen.dart';
 import 'screens/trip_form_screen.dart';
 import 'screens/trips_screen.dart';
@@ -42,9 +43,7 @@ GoRouter createRouter(AuthProvider auth) {
     routes: [
       GoRoute(
         path: '/splash',
-        builder: (context, state) => const Scaffold(
-          body: Center(child: CircularProgressIndicator()),
-        ),
+        builder: (context, state) => const SplashScreen(),
       ),
       GoRoute(
         path: '/login',

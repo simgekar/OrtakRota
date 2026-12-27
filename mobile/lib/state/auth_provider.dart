@@ -14,12 +14,28 @@ class AuthProvider extends ChangeNotifier {
   AuthStatus status = AuthStatus.unknown;
   AppUser? user;
 
+  /// Açılışta oturum geri yüklenirken sunucuya ulaşılamadıysa hata burada tutulur
+  Object? startupError;
+
   bool get isLoggedIn => status == AuthStatus.authenticated;
 
   Future<void> init() async {
-    user = await _authService.currentUser();
-    status = user != null ? AuthStatus.authenticated : AuthStatus.unauthenticated;
+    startupError = null;
+    status = AuthStatus.unknown;
     notifyListeners();
+    try {
+      user = await _authService.currentUser();
+      status = user != null ? AuthStatus.authenticated : AuthStatus.unauthenticated;
+    } catch (error) {
+      // Kayıtlı oturum silinmez; açılış ekranı hatayı ve "Tekrar dene"yi gösterir
+      startupError = error;
+    }
+    notifyListeners();
+  }
+
+  /// Açılış ekranındaki "Giriş ekranına git": kayıtlı oturumu kullanmadan devam eder
+  Future<void> continueToLogin() async {
+    await logout();
   }
 
   Future<void> login(String email, String password) async {
