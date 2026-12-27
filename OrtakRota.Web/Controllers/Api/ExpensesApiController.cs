@@ -23,12 +23,15 @@ public class ExpensesApiController : ControllerBase
     private readonly AppDbContext _db;
     private readonly TripAccessService _access;
     private readonly TripNotifier _notifier;
+    private readonly ILogger<ExpensesApiController> _logger;
 
-    public ExpensesApiController(AppDbContext db, TripAccessService access, TripNotifier notifier)
+    public ExpensesApiController(AppDbContext db, TripAccessService access, TripNotifier notifier,
+        ILogger<ExpensesApiController> logger)
     {
         _db = db;
         _access = access;
         _notifier = notifier;
+        _logger = logger;
     }
 
     // GET: api/trips/5/expenses — en yeni tarihli harcama en üstte
@@ -190,13 +193,27 @@ public class ExpensesApiController : ControllerBase
             .ThenBy(m => m.FullName)
             .ToList();
 
+        // Payların toplamı harcama tutarına her zaman eşit olduğu için bakiyeler toplamı 0'dır.
+        // Yine de dışarıdan bozulmuş bir kayıt yüzünden Settle hata verirse sayfa çökmesin:
+        // bakiyeler gösterilir, hesaplaşma listesi boş döner ve durum günlüğe yazılır.
+        List<SettlementDto> settlements;
+        try
+        {
+            settlements = ExpenseCalculator.Settle(members);
+        }
+        catch (ArgumentException ex)
+        {
+            _logger.LogWarning(ex, "{TripId} numaralı gezinin bakiyeleri dengesiz; hesaplaşma listesi boş döndü.", tripId);
+            settlements = new List<SettlementDto>();
+        }
+
         return Ok(new ExpenseSummaryDto
         {
             TripId = tripId,
             TotalAmount = paid.Values.Sum(),
             ExpenseCount = await _db.Expenses.CountAsync(e => e.TripId == tripId),
             Members = members,
-            Settlements = ExpenseCalculator.Settle(members)
+            Settlements = settlements
         });
     }
 

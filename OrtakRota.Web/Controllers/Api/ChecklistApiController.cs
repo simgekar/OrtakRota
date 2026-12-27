@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -18,6 +19,8 @@ namespace OrtakRota.Web.Controllers.Api;
 [Tags("Yanımıza Alınacaklar")]
 public class ChecklistApiController : ControllerBase
 {
+    private static readonly CultureInfo TurkishCulture = new("tr-TR");
+
     private readonly AppDbContext _db;
     private readonly TripAccessService _access;
     private readonly TripNotifier _notifier;
@@ -179,12 +182,18 @@ public class ChecklistApiController : ControllerBase
         return Ok(new { deleted });
     }
 
-    // Aynı gezide aynı metinli (büyük/küçük harf farkı gözetmeden) ikinci madde eklenmez
-    private Task<bool> IsDuplicateAsync(int tripId, string text, int? exceptId)
+    // Aynı gezide aynı metinli (büyük/küçük harf farkı gözetmeden) ikinci madde eklenmez.
+    // Karşılaştırma C# tarafında Türkçe kurallarla yapılır: veritabanının LOWER() fonksiyonu
+    // "C" yerel ayarıyla kurulmuş PostgreSQL'de "Ş", "İ", "Ç" gibi harfleri küçültmez
+    // ve "Şarj aleti" ile "şarj aleti" farklı sanılırdı.
+    private async Task<bool> IsDuplicateAsync(int tripId, string text, int? exceptId)
     {
-        var lower = text.ToLower();
-        return _db.ChecklistItems.AnyAsync(c =>
-            c.TripId == tripId && c.Id != exceptId && c.Text.ToLower() == lower);
+        var lower = text.ToLower(TurkishCulture);
+        var existing = await _db.ChecklistItems
+            .Where(c => c.TripId == tripId && c.Id != exceptId)
+            .Select(c => c.Text)
+            .ToListAsync();
+        return existing.Any(t => t.ToLower(TurkishCulture) == lower);
     }
 
     private IQueryable<ChecklistItemDto> QueryItems() =>

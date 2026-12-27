@@ -37,7 +37,7 @@ OrtakRota/
 │   └── OrtakRota.Api/   Flutter uygulamasının kullandığı Web API (Swagger ile test edilir)
 ├── mobile/              Flutter (Dart) mobil uygulama
 ├── tests/
-│   └── OrtakRota.Web.Tests/  xUnit birim testleri (harcama bölüşümü ve hesaplaşma)
+│   └── OrtakRota.Web.Tests/  xUnit birim testleri (harcama bölüşümü, hesaplaşma, içerik denetimi)
 └── OrtakRota.Web/
     ├── Controllers/     MVC controller'ları
     ├── Data/            AppDbContext (EF Core)
@@ -254,7 +254,12 @@ Hesaplaşma algoritması `OrtakRota.Web/Services/ExpenseCalculator.cs` içindedi
 1. Borcu bir alacaklının alacağına **birebir eşit** olan kişi doğrudan ona öder (tek ödemeyle iki kişinin hesabı kapanır).
 2. Kalanlarda her adımda **en çok borçlu olan, en çok alacaklı olana** öder. Her ödeme en az bir kişinin hesabını sıfırladığı için *n* kişide en fazla *n − 1* ödeme yapılır.
 
-Testler `tests/OrtakRota.Web.Tests` projesindedir: eşit bölüşümde kuruşların dağıtılması, payların toplamının tutara eşitliği, iki kişilik ve kuruşluk hesaplaşma, birebir eşleşmelerin ödeme sayısını azaltması, aynı bakiyelerin hep aynı sonucu vermesi, toplamı sıfır olmayan bakiyelerde hata ve 500 rastgele senaryoda herkesin hesabının kapanması. Depo kökünde çalıştırmak için:
+Testler `tests/OrtakRota.Web.Tests` projesindedir:
+
+- **ExpenseCalculatorTests:** eşit bölüşümde kuruşların dağıtılması, payların toplamının tutara eşitliği, iki kişilik ve kuruşluk hesaplaşma, birebir eşleşmelerin ödeme sayısını azaltması, aynı bakiyelerin hep aynı sonucu vermesi, toplamı sıfır olmayan bakiyelerde hata ve 500 rastgele senaryoda herkesin hesabının kapanması.
+- **ContentModerationTests:** temiz metinlerin (tarih, saat, tutar, kısaltma, "Malatya" gibi kelimeler) işaretlenmemesi; bağlantı, telefon numarası, e-posta, uygunsuz kelime (Türkçe büyük harf dahil), tamamı büyük harf ve tekrarlanan karakterin yakalanması; birden fazla gerekçenin birlikte dönmesi.
+
+Depo kökünde çalıştırmak için:
 
 ```bash
 dotnet test tests/OrtakRota.Web.Tests
@@ -264,12 +269,40 @@ dotnet test tests/OrtakRota.Web.Tests
 
 `Admin` rolündeki kullanıcılar menüde **Yönetim** bağlantısını görür (`/Admin`). Diğer kullanıcılar bu sayfalara girmeye çalışırsa "Erişim engellendi" sayfasına yönlendirilir.
 
-- **Özet:** kullanıcı, yönetici, kilitli hesap, gezi, mekan ve oy sayıları; son kayıt olan kullanıcılar ve son geziler
+- **Özet:** kullanıcı, yönetici, kilitli hesap, gezi, şu an süren ve yaklaşan gezi sayıları; mekan, oy, plandaki durak, harcama sayısı ve toplam harcanan tutar, liste maddesi ve hazır olma yüzdesi; **son 14 günün etkinlik grafiği** (her gün eklenen kullanıcı, gezi, mekan ve harcama); **en hareketli 5 gezi**; son kayıt olan kullanıcılar ve son geziler. İncelenmeyi bekleyen içerik varsa en üstte uyarı çıkar.
 - **Kullanıcılar:** arama, Admin rolü verme veya geri alma, hesabı kilitleme veya kilidi açma (kilitlenen kullanıcı giriş yapamaz, açık oturumu kapanır)
 - **Geziler:** tüm gezileri listeleme, arama ve silme
 - **Mekanlar:** gezi ve ada göre filtreleme, uygunsuz mekanları silme
+- **İçerik Denetimi** (`/Admin/Moderation`): kullanıcıların yazdığı mekan adları ve notları, harcama açıklamaları ve liste maddeleri tek listede. Bağlantı, telefon numarası, e-posta adresi, uygunsuz kelime, tamamı büyük harf ya da art arda tekrarlanan karakter içerenler gerekçesiyle birlikte **şüpheli** olarak işaretlenir ve en üstte görünür. Türe göre süzme, "yalnızca şüpheliler" anahtarı ve arama vardır. Yönetici bir içeriği kaldırdığında gezideki üyelerin ekranından SignalR ile anında kalkar.
+
+Denetim kuralları `OrtakRota.Web/Services/ContentModeration.cs` içindedir. Metni değiştirmez ya da engellemez; yalnızca yöneticiye "neden incelenmeli" gerekçesini verir. Türkçe büyük/küçük harf kurallarına uyar ("GERİZEKALI" → "gerizekalı") ve "Malatya" gibi içinde başka bir kelime geçen sözcüklerde yanlış alarm vermemek için tam kelime arar.
 
 Yönetici kendi hesabını kilitleyemez ve kendi yönetici yetkisini kaldıramaz.
+
+### 15. Yetkilendirme ve doğrulama özeti
+
+| Katman | Kural |
+|---|---|
+| Site rolü | `/Admin` sayfaları yalnızca `Admin` rolüne açık; diğer herkes "Erişim engellendi" sayfasına gider |
+| Giriş | Tüm gezi sayfaları ve `/api` uç noktaları giriş ister; `/api` ve `/hubs` girişsiz isteklere yönlendirme yerine **401**, yetkisiz isteklere **403** döner |
+| Gezi rolü | **İzleyici** görür; **Düzenleyici** mekan, plan, harcama ve liste ekler/değiştirir; **Kurucu** ayrıca geziyi düzenler, siler ve üyeleri yönetir (`TripAccessService`) |
+| Harcama | Düzenleyici yalnızca kendi ödediği harcamayı, Kurucu tüm harcamaları düzenleyip silebilir |
+| SignalR | `JoinTrip` yalnızca gezinin üyesini (ya da Admin'i) o gezinin grubuna alır |
+| Formlar | Tüm POST formlarında `[ValidateAntiForgeryToken]`; API girdileri DTO'lardaki `DataAnnotations` ile doğrulanır ve hatalar alan alan Türkçe döner |
+| Tutarlar | Harcama tutarı ve paylar en fazla 2 ondalık; payların toplamı tutara eşit olmalı; bölüşüm kuruş kuruş yapılır |
+| Bağımlılıklar | Bilinen güvenlik açığı olan paketler güncellendi: Microsoft.OpenApi 2.7.5, ASP.NET Core Identity 10.0.16 |
+
+### 16. Sınıf içi gösterim senaryosu
+
+Gösterim için iki tarayıcı penceresi (biri gizli pencere) yan yana açılır: solda `ayse@ortakrota.com`, sağda `demo@ortakrota.com`. İkisi aynı geziye üyedir.
+
+1. **Giriş ve gezi:** demo hesabıyla giriş → Gezilerim → gezi detayı, davet kodu ve üyeler.
+2. **Fikir Havuzu:** haritada bir noktaya tıklayıp mekan ekleme; mekan diğer pencerede anında belirir. +1 / –1 oylama ve puana göre sıralama.
+3. **Günlük Plan:** mekanları günlere sürükleyip bırakma, sırayı değiştirme, saat ve not; günün rotası haritada.
+4. **Bütçe:** hesap makinesi tuş takımıyla `3×300` girip eşit bölme; kişi kişi bölüşüm; bakiyeler ve hesaplaşma listesi.
+5. **Yanımıza Alınacaklar:** madde ekleme, diğer pencereden işaretleme, kimin hazırladığı ve ilerleme çubuğu.
+6. **Yönetim Paneli:** admin hesabıyla özet istatistikler ve 14 günlük grafik; İçerik Denetimi'nde şüpheli bir maddeyi kaldırma ve diğer pencerede anında kaybolması.
+7. **Swagger ve testler:** `/swagger` sayfası; `dotnet test tests/OrtakRota.Web.Tests` ile birim testlerinin çalıştırılması.
 
 ## Haftalık ilerleme
 
@@ -283,6 +316,7 @@ Yönetici kendi hesabını kilitleyemez ve kendi yönetici yetkisini kaldıramaz
 | 6 | Rana Berkdemir | Günlük plan: gün kartları, fikir havuzundan sürükle-bırak (SortableJS), gün içinde sıralama ve günler arası taşıma, saat ve not, günün rotası haritada; günlük plan Web API'si ve değişikliklerin SignalR ile yayınlanması |
 | 7 | Rana Berkdemir | Bütçe: harcama ekleme ve düzenleme, hesap makinesi tuş takımıyla tutar girişi, eşit ya da kişi kişi bölüşüm, kişi başı bakiye ve hesaplaşma listesi; bütçe Web API'si ve değişikliklerin SignalR ile yayınlanması |
 | 8 | Rana Berkdemir | Ortak "Yanımıza Alınacaklar" listesi: ekleme, hazır önerileri, anlık işaretleme (kimin hazırladığıyla), yerinde düzenleme, hazır olanları temizleme, ilerleme çubuğu; liste Web API'si ve SignalR ile yayınlanması · Hesaplaşma algoritmasının iyileştirilmesi (birebir eşleşmeler önce) ve xUnit birim testleri |
+| 9 | Rana Berkdemir | Yönetim panelinin tamamlanması: genişletilmiş özet istatistikler, son 14 günün etkinlik grafiği, en hareketli geziler, İçerik Denetimi (şüpheli metinlerin gerekçesiyle işaretlenmesi, süzme, kaldırma ve üyelere anında yansıması) ve içerik denetimi için xUnit testleri · Hata düzeltmeleri (bağımlılık güvenlik açıkları, Türkçe harflerde aynı madde kontrolü, bütçe özetinin bozuk veride çökmemesi), yetkilendirme ve doğrulama özeti, gösterim senaryosu ve README'nin son hâli |
 
 ---
 
@@ -447,68 +481,29 @@ Betik gerçek bir senaryoyu baştan sona çalıştırır (kayıt → gezi → da
 
 ### Gerekenler
 
-- **Flutter kararlı sürüm, Dart 3.13 veya üzeri** (`pubspec.yaml` → `sdk: ^3.13.5`). Kontrol: `flutter --version` ve `flutter doctor`
-- Şunlardan biri:
-  - Android Studio ile kurulmuş bir **Android emülatörü**,
-  - **USB hata ayıklaması** açık bir Android telefon,
-  - macOS'ta Xcode ile **iOS Simulator**,
-  - ya da yalnızca **Google Chrome** (web olarak, telefon görünümünde).
-- Web API'nin çalışıyor olması (yukarıdaki *Web API'yi çalıştırma* bölümü)
+- Flutter 3.35 veya üzeri (kontrol: `flutter --version`, `flutter doctor`)
+- Android Studio + Android emülatörü (ya da USB hata ayıklaması açık bir Android cihaz)
 
 ### Adımlar
 
 ```bash
 cd mobile
 flutter pub get
-flutter devices        # bağlı cihazları ve emülatörleri listeler
-flutter run            # tek cihaz varsa doğrudan onu açar; birden çok cihazda -d <cihaz> verin
+flutter run
 ```
 
 ### API adresinin ayarlanması
 
-Uygulama API'ye `lib/config/api_config.dart` içindeki adresle bağlanır. Varsayılan `http://10.0.2.2:5180`'dir; çalıştırırken `--dart-define=API_URL=...` ile değiştirilir:
+Varsayılan adres `http://10.0.2.2:5180` olarak `lib/config/api_config.dart` dosyasında tanımlıdır. Android emülatörü bilgisayardaki `localhost`'a `10.0.2.2` adresiyle ulaşır.
 
-| Nerede çalışıyor | Komut | Not |
-|---|---|---|
-| Android emülatörü | `flutter run` | Emülatör bilgisayardaki `localhost`'a `10.0.2.2` ile ulaşır; ek ayar gerekmez |
-| Android telefon (USB kablo) | `adb reverse tcp:5180 tcp:5180` ve ardından `flutter run --dart-define=API_URL=http://localhost:5180` | Telefondaki `localhost:5180` bilgisayara yönlenir; kablo çıkarsa `adb reverse` yeniden çalıştırılır |
-| Android telefon (Wi-Fi) | API: `dotnet run --launch-profile lan` · Mobil: `flutter run --dart-define=API_URL=http://192.168.1.20:5180` | `192.168.1.20` yerine bilgisayarın yerel IP'si; aynı ağda olunmalı |
-| iOS Simulator (macOS) | `flutter run -d ios --dart-define=API_URL=http://localhost:5180` | Simulator bilgisayarın `localhost`'unu kullanır |
-| Chrome (web) | `flutter run -d chrome --web-port 8090 --dart-define=API_URL=http://localhost:5180` | Telefon görünümü için Chrome'da Cmd/Ctrl + Shift + I, ardından Cmd/Ctrl + Shift + M |
-
-### Testler
+Gerçek bir cihazda çalıştırırken bilgisayarın yerel IP adresini verin (API'yi de bu adresi dinleyecek şekilde başlatın):
 
 ```bash
-cd mobile
-flutter test
+# API tarafı
+dotnet run --urls http://0.0.0.0:5180
+# Mobil taraf
+flutter run --dart-define=API_URL=http://192.168.1.20:5180
 ```
-
-`test/widget_test.dart` form doğrulamalarını (giriş, kayıt, gezi formu) ve JSON modellerini; `test/unit_test.dart` API hata mesajlarının çevrilmesini (bağlantı yok, zaman aşımı, 400/401/403/404/500, ProblemDetails), ekran boyutuna göre düzeni, harcama ve liste doğrulamalarını ve istek JSON'larını test eder. Testler API'ye bağlanmadan çalışır.
-
-### Uygulamadaki ekranlar
-
-| Ekran | Nereden açılır | Kim kullanır |
-|---|---|---|
-| Giriş / Kayıt | Açılış | Herkes |
-| Gezilerim | Girişten sonra | Herkes (telefonda tek sütun, tablette 2-3 sütun) |
-| Gezi Detayı | Gezi kartı | Gezinin üyeleri |
-| Fikir Havuzu (harita + oy) | Gezi Detayı | Üyeler; ekleme Kurucu / Düzenleyici |
-| Günlük Plan | Gezi Detayı | Üyeler; düzenleme Kurucu / Düzenleyici |
-| Harcamalar ve Borç Özeti | Gezi Detayı | Üyeler; ekleme Kurucu / Düzenleyici |
-| Yanımıza Alınacaklar | Gezi Detayı | Üyeler; değiştirme Kurucu / Düzenleyici |
-| Profilim | Gezilerim, sağ üstteki kişi simgesi | Herkes |
-| Yönetim Paneli | Gezilerim, sağ üstteki kalkan simgesi | Yalnızca Admin |
-
-### Mobilde sık karşılaşılan sorunlar
-
-| Belirti | Sebep ve çözüm |
-|---|---|
-| "Sunucuya ulaşılamadı" | API kapalı ya da adres yanlış: API'nin çalıştığını ve yukarıdaki tablodaki `API_URL`'yi kontrol edin. Açılışta bu ekran çıkarsa oturum silinmez; API açılınca **Tekrar dene** yeterlidir |
-| Telefonda istekler zaman aşımına uğruyor | USB'de `adb reverse tcp:5180 tcp:5180` çalıştırılmamış ya da kablo değişmiş; Wi-Fi'de API `--launch-profile lan` ile başlatılmamış |
-| `adb: device unauthorized` | Telefonda çıkan "USB hata ayıklamaya izin ver" sorusunu onaylayın; çıkmazsa *Geliştirici seçenekleri → USB hata ayıklama yetkilerini iptal et*, kabloyu çıkarıp takın |
-| `Lost connection to device` | Kablo ya da USB portu sorunlu; başka bir kablo deneyin |
-| `This application is not configured to build on the web` | Chrome'da çalıştırırken çıkan bilgilendirmedir, uygulama yine açılır |
-| `The Dart compiler exited unexpectedly` | `flutter run` çalışan terminal Ctrl + C ile kapatılmış; komutu yeniden çalıştırın |
 
 ## Mobil – haftalık ilerleme
 
@@ -522,4 +517,4 @@ flutter test
 | 6 | Rana Berkdemir | API: Ortak harcamalar (Expenses, ExpenseShares) — eşit ya da kişi kişi bölüşüm, kuruş hassasiyetinde paylaştırma; borç özeti ve en az sayıda ödemeyle hesaplaşma listesi · Mobil (Simge): Harcamalar ekranı, eşit ya da kişi kişi bölüşümlü harcama ekleme/düzenleme formu, Borç Özeti sekmesinde bakiyeler ve hesaplaşma listesi |
 | 7 | Rana Berkdemir | API: Ortak "Yanımıza Alınacaklar" listesi (ChecklistItems) — ekleme, işaretleme (işaretleyen kişiyle), düzenleme, silme, tamamlananları temizleme; yalnızca Admin'e açık yönetim uç noktaları — özet istatistikler, kullanıcı arama ve detay, rol değiştirme, hesabı askıya alma, roller ve tüm geziler · Mobil (Simge): Yanımıza Alınacaklar ekranı (ilerleme çubuğu, ekleme, işaretleme, düzenleme, kaydırarak silme ve geri alma, tamamlananları temizleme); Yönetim Paneli — özet ve roller, kullanıcı arama, rol değiştirme ve askıya alma, tüm gezileri listeleme ve silme |
 | 8 | Rana Berkdemir | API: Tek tip Türkçe hata yanıtları (ProblemDetails, genel hata yakalayıcı, 401/403/404 gövdeleri), Swagger açıklamaları (XML yorumlarından), profil uç noktaları (bilgiler, ad güncelleme, şifre değiştirme), uçtan uca test betiği (`api/tests/e2e.sh`) · Mobil (Simge): Profil ekranı (özet sayılar, ad düzenleme, şifre değiştirme, çıkış); telefon / tablet / geniş ekran düzenleri (gezi listesi 1-2-3 sütun, profil iki sütun); ortak yükleniyor, hata ve boş liste görünümleri, hata türüne göre simge ve Türkçe ProblemDetails mesajları |
-| 9 | Rana Berkdemir | API: iki bağımlılık güvenlik açığının giderilmesi (Microsoft.OpenApi 2.7.5 — GHSA-v5pm-xwqc-g5wc, Identity 10.0.16 — GHSA-47j5-f64q-w7xc), gerçek cihaz için yerel ağ profili (`--launch-profile lan`), README'de API kurulumunun tamamlanması (macOS/Linux JWT anahtarı, .NET sürüm notu, sık karşılaşılan sorunlar), uçtan uca testle son kontrol · Mobil (Simge): Açılışta sunucuya ulaşılamazsa oturumun silinmesi hatasının düzeltilmesi (Tekrar dene ekranı), iOS'ta uygulama adının düzeltilmesi, 15 yeni birim testi (hata mesajları, ekran düzeni, harcama ve liste doğrulamaları, JSON modelleri), README'de Flutter kurulumunun tamamlanması (cihaza göre API adresi, testler, ekranlar, sık sorunlar) |
+| 9 | Rana Berkdemir | API: iki bağımlılık güvenlik açığının giderilmesi (Microsoft.OpenApi 2.7.5 — GHSA-v5pm-xwqc-g5wc, Identity 10.0.16 — GHSA-47j5-f64q-w7xc), gerçek cihaz için yerel ağ profili (`--launch-profile lan`), README'de API kurulumunun tamamlanması (macOS/Linux JWT anahtarı, .NET sürüm notu, sık karşılaşılan sorunlar), uçtan uca testle son kontrol |
