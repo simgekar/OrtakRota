@@ -1,0 +1,115 @@
+@model AdminContentViewModel
+@{
+    ViewData["Title"] = "İçerik Denetimi";
+    ViewData["AdminTab"] = "Moderation";
+    var types = new[]
+    {
+        (Value: "", Name: "Tümü"),
+        (Value: AdminContentRow.PlaceType, Name: "Mekanlar"),
+        (Value: AdminContentRow.ExpenseType, Name: "Harcamalar"),
+        (Value: AdminContentRow.ChecklistType, Name: "Liste maddeleri")
+    };
+}
+
+<div class="container py-4">
+    <partial name="_AdminNav" />
+
+    @if (TempData["Message"] is string message)
+    {
+        <div class="alert alert-success alert-dismissible fade show">@message<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button></div>
+    }
+    @if (TempData["Error"] is string error)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">@error<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button></div>
+    }
+
+    <p class="text-muted small mb-3">
+        Kullanıcıların yazdığı mekan adları ve notları, harcama açıklamaları ve liste maddeleri burada toplanır.
+        Bağlantı, telefon numarası, e-posta adresi, uygunsuz kelime, tamamı büyük harf ya da art arda tekrarlanan karakter içerenler
+        <span class="badge bg-warning text-dark">şüpheli</span> olarak işaretlenir ve en üstte görünür. Silinen içerik gezideki üyelerin ekranından anında kalkar.
+    </p>
+
+    <form method="get" class="row g-2 align-items-center mb-3">
+        <div class="col-md-auto">
+            <div class="btn-group flex-wrap" role="group" aria-label="İçerik türü">
+                @foreach (var t in types)
+                {
+                    var active = (Model.Type ?? "") == t.Value;
+                    <a class="btn btn-sm @(active ? "btn-ortak" : "btn-outline-secondary")"
+                       asp-action="Moderation" asp-route-type="@t.Value" asp-route-flagged="@Model.OnlyFlagged" asp-route-q="@Model.Query">@t.Name</a>
+                }
+            </div>
+        </div>
+        <div class="col-md-auto">
+            <input type="hidden" name="type" value="@Model.Type" />
+            <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="flaggedSwitch" name="flagged" value="true"
+                       checked="@Model.OnlyFlagged" onchange="this.form.submit()" />
+                <label class="form-check-label small" for="flaggedSwitch">
+                    Yalnızca şüpheliler <span class="badge bg-warning text-dark">@Model.FlaggedCount</span>
+                </label>
+            </div>
+        </div>
+        <div class="col-md d-flex gap-2" style="max-width: 360px;">
+            <input type="search" name="q" value="@Model.Query" class="form-control form-control-sm" placeholder="Metin, gezi ya da kişi ara" />
+            <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-search"></i></button>
+        </div>
+        <div class="col-md-auto small text-muted ms-md-auto">@Model.Rows.Count / @Model.TotalCount içerik</div>
+    </form>
+
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>İçerik</th>
+                        <th class="d-none d-md-table-cell">Gezi</th>
+                        <th class="d-none d-lg-table-cell">Kişi</th>
+                        <th class="d-none d-lg-table-cell">Tarih</th>
+                        <th class="text-end">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Rows.Count == 0)
+                    {
+                        <tr><td colspan="5" class="text-center text-muted py-4">
+                            @(Model.OnlyFlagged ? "Şüpheli içerik yok. Her şey temiz görünüyor." : "İçerik bulunamadı.")
+                        </td></tr>
+                    }
+                    @foreach (var row in Model.Rows)
+                    {
+                        <tr class="@(row.Reasons.Count > 0 ? "table-warning" : "")">
+                            <td>
+                                <div class="small text-muted"><i class="bi @row.TypeIcon me-1"></i>@row.TypeName</div>
+                                <div class="text-break">@row.Text</div>
+                                @foreach (var reason in row.Reasons)
+                                {
+                                    <span class="badge bg-warning text-dark me-1"><i class="bi bi-flag-fill me-1"></i>@reason</span>
+                                }
+                                <div class="small text-muted d-md-none">@row.TripName</div>
+                            </td>
+                            <td class="d-none d-md-table-cell small">
+                                <a asp-controller="Trips" asp-action="Details" asp-route-id="@row.TripId">@row.TripName</a>
+                            </td>
+                            <td class="d-none d-lg-table-cell small">@(string.IsNullOrEmpty(row.AuthorName) ? "—" : row.AuthorName)</td>
+                            <td class="d-none d-lg-table-cell small text-nowrap">@row.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                            <td class="text-end">
+                                <form asp-action="DeleteContent" method="post" class="d-inline"
+                                      onsubmit="return confirm('Bu içerik kaldırılsın mı? Gezideki üyelerin ekranından da silinecek.');">
+                                    <input type="hidden" name="type" value="@row.Type" />
+                                    <input type="hidden" name="id" value="@row.Id" />
+                                    <input type="hidden" name="returnType" value="@Model.Type" />
+                                    <input type="hidden" name="returnFlagged" value="@(Model.OnlyFlagged ? "true" : "false")" />
+                                    <input type="hidden" name="returnQ" value="@Model.Query" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="İçeriği kaldır">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
