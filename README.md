@@ -293,12 +293,21 @@ Yönetici kendi hesabını kilitleyemez ve kendi yönetici yetkisini kaldıramaz
 Web API, web projesiyle **aynı veritabanını** kullanır. Varlık sınıfları ve `AppDbContext`, `OrtakRota.Web` klasöründen bağlantı (link) olarak derlenir; tablolar web projesindeki migration'larla oluşturulur.
 
 1. Yukarıdaki **2–4. adımları** uygulayın (veritabanı, User Secrets, `dotnet ef database update`). API, web projesiyle aynı `UserSecretsId` değerini kullandığı için bağlantı dizesini ayrıca girmenize gerek yoktur.
-2. JWT imzalama anahtarını User Secrets'a ekleyin (en az 32 karakter; **depoya konmaz**). PowerShell'de rastgele bir anahtar üretip kaydetmek için:
+2. JWT imzalama anahtarını User Secrets'a ekleyin (en az 32 karakter; **depoya konmaz**). Rastgele bir anahtar üretip kaydetmek için:
+
+**Windows (PowerShell):**
 
 ```powershell
 cd api/OrtakRota.Api
 $key = [Convert]::ToBase64String((1..48 | ForEach-Object { Get-Random -Maximum 256 }) -as [byte[]])
 dotnet user-secrets set "Jwt:Key" $key
+```
+
+**macOS / Linux (Terminal):**
+
+```bash
+cd api/OrtakRota.Api
+dotnet user-secrets set "Jwt:Key" "$(openssl rand -base64 48)"
 ```
 
 3. API'yi başlatın:
@@ -308,7 +317,17 @@ cd api/OrtakRota.Api
 dotnet run
 ```
 
+> Bilgisayarda yalnızca daha yeni bir .NET çalışma zamanı (ör. .NET 11) kuruluysa `You must install or update .NET` hatası alınır. Bu durumda .NET 10 SDK'sını kurun ya da API'yi yeni sürümle çalıştırın: `DOTNET_ROLL_FORWARD=Major dotnet run` (Windows PowerShell'de: `$env:DOTNET_ROLL_FORWARD="Major"; dotnet run`).
+
 4. Swagger arayüzü: `http://localhost:5180/swagger`
+
+5. Gerçek bir telefondan **Wi-Fi üzerinden** bağlanılacaksa API'yi yerel ağı dinleyen profille başlatın (telefon ve bilgisayar aynı ağda olmalı; bilgisayarın güvenlik duvarı 5180 portuna izin vermeli):
+
+```bash
+dotnet run --launch-profile lan
+```
+
+Telefon USB kablosuyla bağlıysa buna gerek yoktur; `adb reverse` yeterlidir (aşağıda *API adresinin ayarlanması*).
 
 İlk çalıştırmada `Admin` ve `User` rolleri ile iki hazır hesap otomatik oluşturulur:
 
@@ -321,7 +340,13 @@ dotnet run
 
 1. `POST /api/Auth/login` ile giriş yapın, yanıttaki `token` değerini kopyalayın.
 2. Sayfanın üstündeki **Authorize** butonuna basıp token'ı yapıştırın.
-3. Artık `Trips` ve (Admin ise) `Users` uç noktaları çağrılabilir. Token olmadan bu uç noktalar `401` döner.
+3. Artık tüm uç noktalar çağrılabilir; `Admin` ve `Users` bölümleri yalnızca Admin hesabıyla çalışır (diğer kullanıcılar `403` alır). Token olmadan yalnızca `Auth` bölümündeki kayıt ve giriş çalışır, diğerleri `401` döner.
+4. Token'ı panoya hatasız kopyalamak için (macOS):
+
+```bash
+curl -s -X POST http://localhost:5180/api/auth/login -H 'Content-Type: application/json' \
+  -d '{"email":"demo@ortakrota.com","password":"Demo123"}' | sed -E 's/.*"token":"([^"]+)".*/\1/' | pbcopy
+```
 
 | Metot | Uç nokta | Yetki | Açıklama |
 |---|---|---|---|
@@ -407,6 +432,17 @@ bash api/tests/e2e.sh
 
 Betik gerçek bir senaryoyu baştan sona çalıştırır (kayıt → gezi → davet → mekan ve oy → günlük plan → harcama ve borç özeti → kontrol listesi → profil → yetki ve hata yanıtları → yönetim paneli) ve her adımı **GEÇTİ / KALDI** olarak yazar. Her çalıştırmada `@test.com` uzantılı iki test hesabı açar, oluşturduğu test gezisini sonunda siler. Windows'ta Git Bash ile çalıştırılabilir.
 
+### API'de sık karşılaşılan sorunlar
+
+| Hata | Sebep ve çözüm |
+|---|---|
+| `'Jwt:Key' bulunamadı ya da 32 karakterden kısa` | JWT anahtarı girilmemiş: yukarıdaki 2. adım |
+| `'DefaultConnection' bağlantı dizesi bulunamadı` | Bağlantı dizesi User Secrets'ta yok: web kurulumundaki 3. adım |
+| `You must install or update .NET` | .NET 10 çalışma zamanı yok: .NET 10'u kurun ya da `DOTNET_ROLL_FORWARD=Major dotnet run` |
+| `address already in use` / port 5180 kullanımda | API zaten açık: diğer terminaldeki `dotnet run`'ı Ctrl + C ile kapatın (macOS: `lsof -nP -iTCP:5180 -sTCP:LISTEN` ile bulup `kill <PID>`) |
+| Swagger'da `Failed to fetch … non ISO-8859-1 code point` | Authorize kutusuna token'la birlikte görünmeyen karakter ya da `"token":` yazısı yapıştırılmış: yalnızca `eyJ…` ile başlayan değeri yapıştırın (yukarıdaki `pbcopy` komutu) |
+| `401` ve `Hesap bulunamadı ya da askıya alındı` | Hesap yönetici tarafından askıya alınmış ya da token'ın süresi (2 saat) dolmuş: yeniden giriş yapın |
+
 ## Flutter uygulamasını çalıştırma (`mobile/`)
 
 ### Gerekenler
@@ -447,3 +483,4 @@ flutter run --dart-define=API_URL=http://192.168.1.20:5180
 | 6 | Rana Berkdemir | API: Ortak harcamalar (Expenses, ExpenseShares) — eşit ya da kişi kişi bölüşüm, kuruş hassasiyetinde paylaştırma; borç özeti ve en az sayıda ödemeyle hesaplaşma listesi · Mobil (Simge): Harcamalar ekranı, eşit ya da kişi kişi bölüşümlü harcama ekleme/düzenleme formu, Borç Özeti sekmesinde bakiyeler ve hesaplaşma listesi |
 | 7 | Rana Berkdemir | API: Ortak "Yanımıza Alınacaklar" listesi (ChecklistItems) — ekleme, işaretleme (işaretleyen kişiyle), düzenleme, silme, tamamlananları temizleme; yalnızca Admin'e açık yönetim uç noktaları — özet istatistikler, kullanıcı arama ve detay, rol değiştirme, hesabı askıya alma, roller ve tüm geziler · Mobil (Simge): Yanımıza Alınacaklar ekranı (ilerleme çubuğu, ekleme, işaretleme, düzenleme, kaydırarak silme ve geri alma, tamamlananları temizleme); Yönetim Paneli — özet ve roller, kullanıcı arama, rol değiştirme ve askıya alma, tüm gezileri listeleme ve silme |
 | 8 | Rana Berkdemir | API: Tek tip Türkçe hata yanıtları (ProblemDetails, genel hata yakalayıcı, 401/403/404 gövdeleri), Swagger açıklamaları (XML yorumlarından), profil uç noktaları (bilgiler, ad güncelleme, şifre değiştirme), uçtan uca test betiği (`api/tests/e2e.sh`) · Mobil (Simge): Profil ekranı (özet sayılar, ad düzenleme, şifre değiştirme, çıkış); telefon / tablet / geniş ekran düzenleri (gezi listesi 1-2-3 sütun, profil iki sütun); ortak yükleniyor, hata ve boş liste görünümleri, hata türüne göre simge ve Türkçe ProblemDetails mesajları |
+| 9 | Rana Berkdemir | API: iki bağımlılık güvenlik açığının giderilmesi (Microsoft.OpenApi 2.7.5 — GHSA-v5pm-xwqc-g5wc, Identity 10.0.16 — GHSA-47j5-f64q-w7xc), gerçek cihaz için yerel ağ profili (`--launch-profile lan`), README'de API kurulumunun tamamlanması (macOS/Linux JWT anahtarı, .NET sürüm notu, sık karşılaşılan sorunlar), uçtan uca testle son kontrol |
